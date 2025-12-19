@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blow Out the Candle - AI Birthday Cake</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(255, 200, 100, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255, 165, 0, 0.5);
+        }
+
+        .instructions {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            color: #aaa;
+            text-align: center;
+        }
+
+        .status {
+            margin-top: auto;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        #status-text {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            color: #ffeb3b;
+        }
+
+        .detection-indicators {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .indicator {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            font-size: 0.9em;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .indicator.active {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: #4caf50;
+        }
+
+        .reset-button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            background: linear-gradient(135deg, #ff9800 0%, #f44336 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+            pointer-events: all;
+            display: none;
+        }
+
+        .reset-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.6);
+        }
+
+        .reset-button:active {
+            transform: translateY(0);
+        }
+
+        /* Hidden video element for camera feed */
+        #video {
+            display: none;
+        }
+
+        /* Smoke effect */
+        @keyframes smoke-rise {
+            0% {
+                transform: translateY(0) scale(0.5);
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-100px) scale(2);
+                opacity: 0;
+            }
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <div class="ui-overlay">
+        <h1>Blow Out the Candle</h1>
+        <p class="instructions">Position your face in front of the camera and blow to extinguish the flame!</p>
+
+        <div class="status">
+            <p id="status-text">Initializing camera...</p>
+            <div class="detection-indicators">
+                <span class="indicator" id="face-indicator">Face: ❌</span>
+                <span class="indicator" id="blow-indicator">Blowing: ❌</span>
+                <span class="indicator" id="audio-indicator">Audio: ❌</span>
+            </div>
+        </div>
+
+        <button id="reset-btn" class="reset-button">Light Again</button>
+    </div>
+
+    <!-- Hidden video element for camera feed -->
+    <video id="video" autoplay playsinline></video>
+
+    <!-- MediaPipe libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // ============================================
+        // 3D CAKE SETUP
+        // ============================================
+        let scene, camera, renderer, cakeGroup, flame, flameLight;
+        let isFlameVisible = true;
+
+        function initCake() {
+            const container = document.getElementById('canvas-container');
+
+            // Scene
+            scene = new THREE.Scene();
+
+            // Camera - adjusted to see full cake centered with better angle
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 6, 18);
+            camera.lookAt(0, 3, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const mainLight = new THREE.DirectionalLight(0xfffaed, 1.4);
+            mainLight.position.set(10, 20, 10);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.set(2048, 2048);
+            scene.add(mainLight);
+
+            const backLight = new THREE.DirectionalLight(0xddeeff, 0.8);
+            backLight.position.set(-10, 5, -20);
+            scene.add(backLight);
+
+            // Materials
+            const frostingSettings = { roughness: 0.4, metalness: 0.0 };
+
+            const bottomTierMat = new THREE.MeshStandardMaterial({ ...frostingSettings, color: 0x87CEEB });
+            const topTierMat = new THREE.MeshStandardMaterial({ ...frostingSettings, color: 0xFFFACD });
+            const pipingMat = new THREE.MeshStandardMaterial({ ...frostingSettings, color: 0xFF1493 });
+            const plateMat = new THREE.MeshStandardMaterial({ color: 0x98FF98, roughness: 0.1 });
+            const sprinkleMaterial = new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.1 });
+
+            cakeGroup = new THREE.Group();
+            scene.add(cakeGroup);
+
+            // Cake Layers
+            const bottomGeo = new THREE.CylinderGeometry(5, 5, 3.5, 64);
+            const bottomTier = new THREE.Mesh(bottomGeo, bottomTierMat);
+            bottomTier.position.y = 1.75;
+            bottomTier.receiveShadow = true;
+            bottomTier.castShadow = true;
+            cakeGroup.add(bottomTier);
+
+            const topGeo = new THREE.CylinderGeometry(3.5, 3.5, 3, 64);
+            const topTier = new THREE.Mesh(topGeo, topTierMat);
+            topTier.position.y = 5;
+            topTier.receiveShadow = true;
+            topTier.castShadow = true;
+            cakeGroup.add(topTier);
+
+            const plateGeo = new THREE.CylinderGeometry(6.5, 6, 0.2, 64);
+            const plate = new THREE.Mesh(plateGeo, plateMat);
+            plate.position.y = 0;
+            plate.receiveShadow = true;
+            cakeGroup.add(plate);
+
+            // Piping
+            function addPipingBorder(radius, yPos, count) {
+                const pipingGroup = new THREE.Group();
+                const dollopGeo = new THREE.ConeGeometry(0.35, 0.4, 5);
+
+                for (let i = 0; i < count; i++) {
+                    const dollop = new THREE.Mesh(dollopGeo, pipingMat);
+                    const angle = (i / count) * Math.PI * 2;
+                    dollop.position.set(Math.cos(angle) * radius, yPos, Math.sin(angle) * radius);
+                    dollop.rotation.y = Math.random() * Math.PI;
+                    dollop.rotation.x = 0.2;
+                    dollop.castShadow = true;
+                    dollop.receiveShadow = true;
+                    pipingGroup.add(dollop);
+                }
+                cakeGroup.add(pipingGroup);
+            }
+
+            addPipingBorder(5.1, 0.2, 50);
+            addPipingBorder(5, 3.5, 50);
+            addPipingBorder(3.5, 6.5, 35);
+
+            // Confetti/Sprinkles
+            function addConfetti(radius, height, yOffset, count) {
+                const confettiColors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff];
+                const geometry = new THREE.CylinderGeometry(0.1, 0.1, 0.05, 8);
+
+                for (let i = 0; i < count; i++) {
+                    const color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+                    const mat = sprinkleMaterial.clone();
+                    mat.color.setHex(color);
+
+                    const mesh = new THREE.Mesh(geometry, mat);
+
+                    const angle = Math.random() * Math.PI * 2;
+                    const r = radius + 0.02;
+                    const x = Math.cos(angle) * r;
+                    const z = Math.sin(angle) * r;
+                    const y = yOffset + (Math.random() - 0.5) * height;
+
+                    mesh.position.set(x, y, z);
+                    mesh.lookAt(0, y, 0);
+                    mesh.rotateX(Math.PI / 2);
+
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+
+                    cakeGroup.add(mesh);
+                }
+            }
+
+            addConfetti(5, 3.5, 1.75, 200);
+            addConfetti(3.5, 3, 5, 100);
+
+            // Candle
+            const candleGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.2, 16);
+            const candleMat = new THREE.MeshStandardMaterial({ color: 0xff1493, roughness: 0.3 });
+            const candle = new THREE.Mesh(candleGeo, candleMat);
+            candle.position.set(0, 7.1, 0);
+            candle.castShadow = true;
+            cakeGroup.add(candle);
+
+            // Flame - natural teardrop shape
+            const flameGroup = new THREE.Group();
+
+            // Main flame body (teardrop shape)
+            const flameGeo = new THREE.SphereGeometry(0.25, 16, 16);
+            flameGeo.scale(1, 1.4, 1); // Stretch vertically for teardrop
+
+            // Gradient effect with multiple flame layers
+            const outerFlameMat = new THREE.MeshBasicMaterial({
+                color: 0xff6600,
+                transparent: true,
+                opacity: 0.9
+            });
+            const outerFlame = new THREE.Mesh(flameGeo, outerFlameMat);
+            outerFlame.position.set(0, 0.15, 0);
+            outerFlame.scale.set(1, 1.1, 1);
+            flameGroup.add(outerFlame);
+
+            // Middle flame layer
+            const middleFlameMat = new THREE.MeshBasicMaterial({
+                color: 0xffaa00,
+                transparent: true,
+                opacity: 0.95
+            });
+            const middleFlame = new THREE.Mesh(flameGeo, middleFlameMat);
+            middleFlame.position.set(0, 0.1, 0);
+            middleFlame.scale.set(0.75, 0.9, 0.75);
+            flameGroup.add(middleFlame);
+
+            // Inner flame core (bright white/yellow)
+            const innerFlameMat = new THREE.MeshBasicMaterial({
+                color: 0xffffdd,
+                transparent: true,
+                opacity: 1
+            });
+            const innerFlame = new THREE.Mesh(flameGeo, innerFlameMat);
+            innerFlame.position.set(0, 0.05, 0);
+            innerFlame.scale.set(0.45, 0.7, 0.45);
+            flameGroup.add(innerFlame);
+
+            flame = flameGroup;
+            flame.position.set(0, 7.85, 0);
+            cakeGroup.add(flame);
+
+            // Enhanced flame light with warm glow
+            flameLight = new THREE.PointLight(0xffaa00, 2, 5);
+            flameLight.position.set(0, 7.9, 0);
+            flameLight.castShadow = false;
+            cakeGroup.add(flameLight);
+
+            // Wick (visible when flame is out)
+            const wickGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.15, 8);
+            const wickMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+            const wick = new THREE.Mesh(wickGeo, wickMat);
+            wick.position.set(0, 7.75, 0);
+            cakeGroup.add(wick);
+
+            // Animation
+            const clock = new THREE.Clock();
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                const time = clock.getElapsedTime();
+
+                // Flame flicker animation - natural movement
+                if (isFlameVisible) {
+                    // Main flame sway and flicker
+                    const flicker = Math.sin(time * 10) * 0.08 + Math.sin(time * 23) * 0.04;
+                    const sway = Math.sin(time * 3) * 0.05;
+
+                    flame.scale.set(1 + flicker, 1 + flicker * 1.2, 1 + flicker);
+                    flame.rotation.z = sway;
+
+                    // Light intensity flicker
+                    flameLight.intensity = 2 + Math.sin(time * 12) * 0.5 + Math.sin(time * 25) * 0.3;
+                }
+
+                renderer.render(scene, camera);
+            }
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            animate();
+        }
+
+        function extinguishFlame() {
+            if (!isFlameVisible) return;
+
+            isFlameVisible = false;
+
+            // Animate flame shrinking
+            let scale = 1;
+            const shrinkInterval = setInterval(() => {
+                scale -= 0.1;
+                if (scale <= 0) {
+                    flame.visible = false;
+                    flameLight.intensity = 0;
+                    clearInterval(shrinkInterval);
+                    createSmoke();
+                    createConfetti();
+                } else {
+                    flame.scale.setScalar(scale);
+                    flameLight.intensity = scale;
+                }
+            }, 50);
+        }
+
+        function lightFlame() {
+            isFlameVisible = true;
+            flame.visible = true;
+            flame.scale.setScalar(1);
+            flameLight.intensity = 1;
+        }
+
+        function createSmoke() {
+            // Create smoke particles using Three.js
+            const smokeGeometry = new THREE.SphereGeometry(0.1, 8, 8);
+            const smokeMaterial = new THREE.MeshBasicMaterial({
+                color: 0x888888,
+                transparent: true,
+                opacity: 0.5
+            });
+
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const smoke = new THREE.Mesh(smokeGeometry, smokeMaterial.clone());
+                    smoke.position.set(
+                        (Math.random() - 0.5) * 0.2,
+                        7.8,
+                        (Math.random() - 0.5) * 0.2
+                    );
+                    scene.add(smoke);
+
+                    let yPos = 7.8;
+                    let opacity = 0.5;
+                    const smokeInterval = setInterval(() => {
+                        yPos += 0.1;
+                        opacity -= 0.025;
+                        smoke.position.y = yPos;
+                        smoke.material.opacity = opacity;
+                        smoke.scale.multiplyScalar(1.05);
+
+                        if (opacity <= 0) {
+                            scene.remove(smoke);
+                            clearInterval(smokeInterval);
+                        }
+                    }, 50);
+                }, i * 100);
+            }
+        }
+
+        function createConfetti() {
+            // Create colorful confetti that falls from above
+            const confettiColors = [
+                0xff0000, 0xff6600, 0xffcc00, 0x00ff00,
+                0x0099ff, 0x6600ff, 0xff00ff, 0xff3399
+            ];
+
+            const confettiCount = 100;
+
+            for (let i = 0; i < confettiCount; i++) {
+                setTimeout(() => {
+                    // Random confetti shape (small rectangles or circles)
+                    const isRect = Math.random() > 0.5;
+                    let confettiGeo;
+
+                    if (isRect) {
+                        confettiGeo = new THREE.BoxGeometry(0.1, 0.15, 0.02);
+                    } else {
+                        confettiGeo = new THREE.CircleGeometry(0.08, 6);
+                    }
+
+                    const color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+                    const confettiMat = new THREE.MeshBasicMaterial({
+                        color: color,
+                        side: THREE.DoubleSide
+                    });
+
+                    const confetti = new THREE.Mesh(confettiGeo, confettiMat);
+
+                    // Random starting position above the cake
+                    confetti.position.set(
+                        (Math.random() - 0.5) * 15,
+                        10 + Math.random() * 5,
+                        (Math.random() - 0.5) * 15
+                    );
+
+                    // Random initial rotation
+                    confetti.rotation.set(
+                        Math.random() * Math.PI * 2,
+                        Math.random() * Math.PI * 2,
+                        Math.random() * Math.PI * 2
+                    );
+
+                    scene.add(confetti);
+
+                    // Physics for falling confetti
+                    const velocity = {
+                        y: -0.05 - Math.random() * 0.05,
+                        x: (Math.random() - 0.5) * 0.02,
+                        z: (Math.random() - 0.5) * 0.02
+                    };
+
+                    const rotationSpeed = {
+                        x: (Math.random() - 0.5) * 0.2,
+                        y: (Math.random() - 0.5) * 0.2,
+                        z: (Math.random() - 0.5) * 0.2
+                    };
+
+                    const confettiInterval = setInterval(() => {
+                        // Update position
+                        confetti.position.y += velocity.y;
+                        confetti.position.x += velocity.x;
+                        confetti.position.z += velocity.z;
+
+                        // Add gravity
+                        velocity.y -= 0.002;
+
+                        // Rotate confetti
+                        confetti.rotation.x += rotationSpeed.x;
+                        confetti.rotation.y += rotationSpeed.y;
+                        confetti.rotation.z += rotationSpeed.z;
+
+                        // Remove when it falls below ground
+                        if (confetti.position.y < -2) {
+                            scene.remove(confetti);
+                            clearInterval(confettiInterval);
+                        }
+                    }, 16); // ~60fps
+
+                }, i * 10); // Stagger the confetti appearance
+            }
+        }
+
+        // ============================================
+        // BLOW DETECTION SYSTEM
+        // ============================================
+        class CandleSystem {
+            constructor() {
+                // DOM elements
+                this.video = document.getElementById('video');
+                this.statusText = document.getElementById('status-text');
+                this.faceIndicator = document.getElementById('face-indicator');
+                this.blowIndicator = document.getElementById('blow-indicator');
+                this.audioIndicator = document.getElementById('audio-indicator');
+                this.resetBtn = document.getElementById('reset-btn');
+
+                // State
+                this.isLit = true;
+                this.faceDetected = false;
+                this.blowingDetected = false;
+                this.audioBlowDetected = false;
+                this.blowConfidence = 0;
+                this.audioConfidence = 0;
+
+                // Configuration
+                this.BLOW_THRESHOLD = 0.4;
+                this.CONFIDENCE_THRESHOLD = 15;
+                this.AUDIO_THRESHOLD = 0.02;
+
+                // MediaPipe Face Mesh
+                this.faceMesh = null;
+                this.camera = null;
+
+                // Audio
+                this.audioContext = null;
+                this.analyser = null;
+                this.microphone = null;
+                this.dataArray = null;
+
+                // Initialize
+                this.init();
+            }
+
+            async init() {
+                this.resetBtn.addEventListener('click', () => this.reset());
+
+                try {
+                    await this.initCamera();
+                    await this.initFaceMesh();
+                    await this.initAudio();
+                    this.statusText.textContent = 'Ready! Blow toward the camera to extinguish the flame.';
+                } catch (error) {
+                    console.error('Initialization error:', error);
+                    this.statusText.textContent = 'Error: ' + error.message;
+                }
+            }
+
+            async initCamera() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: 1280, height: 720 }
+                    });
+                    this.video.srcObject = stream;
+                    await new Promise(resolve => {
+                        this.video.onloadedmetadata = () => resolve();
+                    });
+                } catch (error) {
+                    throw new Error('Camera access denied or not available');
+                }
+            }
+
+            async initFaceMesh() {
+                this.faceMesh = new FaceMesh({
+                    locateFile: (file) => {
+                        return `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`;
+                    }
+                });
+
+                this.faceMesh.setOptions({
+                    maxNumFaces: 1,
+                    refineLandmarks: true,
+                    minDetectionConfidence: 0.5,
+                    minTrackingConfidence: 0.5
+                });
+
+                this.faceMesh.onResults((results) => this.onFaceMeshResults(results));
+
+                this.camera = new Camera(this.video, {
+                    onFrame: async () => {
+                        if (this.isLit) {
+                            await this.faceMesh.send({ image: this.video });
+                        }
+                    },
+                    width: 1280,
+                    height: 720
+                });
+
+                this.camera.start();
+            }
+
+            async initAudio() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.microphone = this.audioContext.createMediaStreamSource(stream);
+
+                    this.analyser.fftSize = 2048;
+                    this.microphone.connect(this.analyser);
+
+                    const bufferLength = this.analyser.frequencyBinCount;
+                    this.dataArray = new Uint8Array(bufferLength);
+
+                    this.analyzeAudio();
+                } catch (error) {
+                    console.warn('Microphone access denied:', error);
+                    this.audioIndicator.textContent = 'Audio: ⚠️ (not available)';
+                }
+            }
+
+            analyzeAudio() {
+                if (!this.analyser || !this.isLit) {
+                    setTimeout(() => this.analyzeAudio(), 100);
+                    return;
+                }
+
+                this.analyser.getByteTimeDomainData(this.dataArray);
+
+                let sum = 0;
+                for (let i = 0; i < this.dataArray.length; i++) {
+                    const normalized = (this.dataArray[i] - 128) / 128;
+                    sum += normalized * normalized;
+                }
+                const rms = Math.sqrt(sum / this.dataArray.length);
+
+                if (rms > this.AUDIO_THRESHOLD) {
+                    this.audioBlowDetected = true;
+                    this.audioConfidence++;
+                    this.audioIndicator.classList.add('active');
+                    this.audioIndicator.textContent = 'Audio: ✓ Blowing sound detected';
+                } else {
+                    this.audioBlowDetected = false;
+                    this.audioConfidence = Math.max(0, this.audioConfidence - 1);
+                    this.audioIndicator.classList.remove('active');
+                    this.audioIndicator.textContent = 'Audio: ❌';
+                }
+
+                this.checkExtinguish();
+                requestAnimationFrame(() => this.analyzeAudio());
+            }
+
+            onFaceMeshResults(results) {
+                if (!this.isLit) return;
+
+                if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                    this.faceDetected = true;
+                    this.faceIndicator.classList.add('active');
+                    this.faceIndicator.textContent = 'Face: ✓';
+
+                    const landmarks = results.multiFaceLandmarks[0];
+                    const isBlowing = this.detectBlowing(landmarks);
+
+                    if (isBlowing) {
+                        this.blowingDetected = true;
+                        this.blowConfidence++;
+                        this.blowIndicator.classList.add('active');
+                        this.blowIndicator.textContent = 'Blowing: ✓ (' + this.blowConfidence + ')';
+                    } else {
+                        this.blowingDetected = false;
+                        this.blowConfidence = Math.max(0, this.blowConfidence - 1);
+                        this.blowIndicator.classList.remove('active');
+                        this.blowIndicator.textContent = 'Blowing: ❌';
+                    }
+
+                    this.checkExtinguish();
+                } else {
+                    this.faceDetected = false;
+                    this.faceIndicator.classList.remove('active');
+                    this.faceIndicator.textContent = 'Face: ❌';
+                }
+            }
+
+            detectBlowing(landmarks) {
+                const upperLipTop = landmarks[13];
+                const lowerLipBottom = landmarks[14];
+                const leftMouth = landmarks[61];
+                const rightMouth = landmarks[291];
+
+                const mouthWidth = this.distance(leftMouth, rightMouth);
+                const mouthHeight = this.distance(upperLipTop, lowerLipBottom);
+                const mouthAspectRatio = mouthHeight / mouthWidth;
+
+                const isBlowing = mouthAspectRatio > 0.15 && mouthAspectRatio < this.BLOW_THRESHOLD;
+                const mouthArea = mouthWidth * mouthHeight;
+                const isPursed = mouthArea < 0.015;
+
+                return isBlowing && isPursed;
+            }
+
+            distance(point1, point2) {
+                const dx = point1.x - point2.x;
+                const dy = point1.y - point2.y;
+                const dz = point1.z - point2.z;
+                return Math.sqrt(dx * dx + dy * dy + dz * dz);
+            }
+
+            checkExtinguish() {
+                if (!this.isLit) return;
+
+                const shouldExtinguish =
+                    (this.blowConfidence > this.CONFIDENCE_THRESHOLD) ||
+                    (this.blowConfidence > 5 && this.audioConfidence > 5);
+
+                if (shouldExtinguish) {
+                    this.extinguish();
+                }
+            }
+
+            extinguish() {
+                if (!this.isLit) return;
+
+                this.isLit = false;
+                extinguishFlame();
+                this.statusText.textContent = '🎉 You blew out the candle!';
+
+                setTimeout(() => {
+                    this.resetBtn.style.display = 'block';
+                }, 800);
+
+                this.blowConfidence = 0;
+                this.audioConfidence = 0;
+            }
+
+            reset() {
+                this.isLit = true;
+                lightFlame();
+                this.resetBtn.style.display = 'none';
+                this.statusText.textContent = 'Ready! Blow toward the camera to extinguish the flame.';
+                this.blowConfidence = 0;
+                this.audioConfidence = 0;
+
+                if (this.camera) {
+                    this.camera.start();
+                }
+            }
+        }
+
+        // Initialize everything
+        window.addEventListener('load', () => {
+            initCake();
+            new CandleSystem();
+        });
+    </script>
+</body>
+</html>
