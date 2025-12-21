@@ -193,9 +193,9 @@
             // Scene
             scene = new THREE.Scene();
 
-            // Camera - adjusted to see full cake centered with better angle
+            // Camera - zoomed out to make cake appear smaller
             camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
-            camera.position.set(0, 6, 18);
+            camera.position.set(0, 8, 25);
             camera.lookAt(0, 3, 0);
 
             // Renderer
