@@ -1,0 +1,238 @@
+// Multiplayer Birthday Cake Server
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const cors = require('cors');
+const RoomManager = require('./roomManager');
+const LiveKitManager = require('./livekitManager');
+require('dotenv').config();
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: '*', // Update with your Vercel domain in production
+    methods: ['GET', 'POST']
+  }
+});
+
+const roomManager = new RoomManager();
+const PORT = process.env.PORT || 3001;
+
+// Initialize LiveKit
+const livekitManager = new LiveKitManager(
+  process.env.LIVEKIT_API_KEY,
+  process.env.LIVEKIT_API_SECRET
+);
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'healthy',
+    rooms: roomManager.rooms.size,
+    uptime: process.uptime()
+  });
+});
+
+// Socket.io connection handler
+io.on('connection', (socket) => {
+  console.log(`[Connected] Socket ${socket.id}`);
+
+  // Event: Create Room
+  socket.on('create-room', ({ userName }) => {
+    const room = roomManager.createRoom(socket.id, userName);
+    socket.join(room.id);
+
+    socket.emit('room-created', {
+      success: true,
+      roomId: room.id,
+      roomData: roomManager.getRoomData(room.id)
+    });
+
+    console.log(`[Event] create-room: ${userName} created ${room.id}`);
+  });
+
+  // Event: Join Room
+  socket.on('join-room', ({ roomId, userName }) => {
+    const result = roomManager.joinRoom(roomId, socket.id, userName);
+
+    if (!result.success) {
+      socket.emit('join-error', { error: result.error });
+      return;
+    }
+
+    socket.join(roomId);
+
+    // Notify the user who joined
+    socket.emit('room-joined', {
+      success: true,
+      roomId,
+      roomData: roomManager.getRoomData(roomId)
+    });
+
+    // Notify everyone in the room about new user
+    io.to(roomId).emit('user-joined', {
+      roomData: roomManager.getRoomData(roomId),
+      newUser: {
+        socketId: socket.id,
+        name: userName
+      }
+    });
+
+    console.log(`[Event] join-room: ${userName} joined ${roomId}`);
+  });
+
+  // Event: Request LiveKit Token
+  socket.on('request-livekit-token', async ({ roomId, userName }) => {
+    try {
+      const token = await livekitManager.generateToken(
+        roomId,
+        userName,
+        socket.id
+      );
+
+      socket.emit('livekit-token', {
+        token,
+        url: process.env.LIVEKIT_URL
+      });
+
+      console.log(`[Event] livekit-token: Generated for ${userName} in ${roomId}`);
+    } catch (error) {
+      console.error('❌ Error generating LiveKit token:', error);
+      socket.emit('error', { message: 'Failed to generate video token' });
+    }
+  });
+
+  // Event: Set Birthday Person
+  socket.on('set-birthday-person', ({ roomId, targetSocketId }) => {
+    const room = roomManager.getRoom(roomId);
+
+    // Only host can set birthday person
+    if (!room || room.host !== socket.id) {
+      socket.emit('error', { message: 'Only host can set birthday person' });
+      return;
+    }
+
+    const result = roomManager.setBirthdayPerson(roomId, targetSocketId);
+
+    if (result.success) {
+      // Notify all users in room
+      io.to(roomId).emit('birthday-person-set', {
+        roomData: roomManager.getRoomData(roomId),
+        birthdayPerson: targetSocketId
+      });
+
+      console.log(`[Event] set-birthday-person: ${targetSocketId} in ${roomId}`);
+    } else {
+      socket.emit('error', { message: result.error });
+    }
+  });
+
+  // Event: Blow Candle
+  socket.on('blow-candle', ({ roomId }) => {
+    const result = roomManager.blowCandle(roomId, socket.id);
+
+    if (result.success) {
+      // Broadcast to ALL users in room (including sender)
+      io.to(roomId).emit('candle-blown', {
+        roomData: roomManager.getRoomData(roomId),
+        blownBy: socket.id
+      });
+
+      console.log(`[Event] blow-candle: ${socket.id} in ${roomId}`);
+    } else {
+      socket.emit('error', { message: result.error });
+    }
+  });
+
+  // Event: Reset Candle
+  socket.on('reset-candle', ({ roomId }) => {
+    const room = roomManager.getRoom(roomId);
+
+    // Only host can reset
+    if (!room || room.host !== socket.id) {
+      socket.emit('error', { message: 'Only host can reset candle' });
+      return;
+    }
+
+    const result = roomManager.resetCandle(roomId);
+
+    if (result.success) {
+      io.to(roomId).emit('candle-reset', {
+        roomData: roomManager.getRoomData(roomId)
+      });
+
+      console.log(`[Event] reset-candle in ${roomId}`);
+    }
+  });
+
+  // Event: Send Chat Message (optional feature)
+  socket.on('send-message', ({ roomId, message }) => {
+    const roomData = roomManager.getRoomBySocket(socket.id);
+
+    if (roomData) {
+      const user = roomData.room.users.get(socket.id);
+      io.to(roomId).emit('new-message', {
+        from: user.name,
+        message,
+        timestamp: Date.now()
+      });
+    }
+  });
+
+  // Event: Disconnect
+  socket.on('disconnect', () => {
+    const result = roomManager.leaveRoom(socket.id);
+
+    if (result) {
+      const { roomId, user, room } = result;
+
+      // Notify remaining users
+      io.to(roomId).emit('user-left', {
+        roomData: roomManager.getRoomData(roomId),
+        leftUser: {
+          socketId: socket.id,
+          name: user.name
+        }
+      });
+
+      // If host changed, notify
+      if (room.host !== socket.id && room.users.size > 0) {
+        io.to(roomId).emit('host-changed', {
+          newHost: room.host,
+          roomData: roomManager.getRoomData(roomId)
+        });
+      }
+
+      console.log(`[Disconnected] ${user.name} from ${roomId}`);
+    } else {
+      console.log(`[Disconnected] Socket ${socket.id} (not in room)`);
+    }
+  });
+});
+
+// Start server
+server.listen(PORT, () => {
+  console.log(`
+╔════════════════════════════════════════╗
+║   🎂 GUM Birthday Server Running 🎂   ║
+╠════════════════════════════════════════╣
+║  Port: ${PORT}                        ║
+║  WebSocket: ws://localhost:${PORT}     ║
+║  Health: http://localhost:${PORT}/health ║
+╚════════════════════════════════════════╝
+  `);
+});
+
+// Graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('[Shutdown] Closing server...');
+  server.close(() => {
+    console.log('[Shutdown] Server closed');
+    process.exit(0);
+  });
+});

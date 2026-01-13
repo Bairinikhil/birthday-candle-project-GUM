@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GUM Birthday Party - Join the Celebration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '🎂';
+            position: absolute;
+            font-size: 200px;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(20px);
+            padding: 50px;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .subtitle {
+            font-size: 1.2em;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 40px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .section h2 {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+
+        input {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #ffd700;
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.3);
+        }
+
+        button {
+            width: 100%;
+            padding: 18px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(245, 87, 108, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(79, 172, 254, 0.4);
+        }
+
+        button:active {
+            transform: translateY(-1px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            margin: 30px 0;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .divider::before,
+        .divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .divider span {
+            padding: 0 15px;
+            font-weight: bold;
+        }
+
+        .error-message {
+            background: rgba(244, 67, 54, 0.2);
+            border: 1px solid rgba(244, 67, 54, 0.5);
+            color: #ffcdd2;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .loading {
+            display: none;
+            margin-top: 15px;
+            font-style: italic;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .footer {
+            margin-top: 40px;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9em;
+        }
+
+        .server-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .server-status.connected {
+            background: rgba(76, 175, 80, 0.3);
+            border: 1px solid #4CAF50;
+        }
+
+        .server-status.disconnected {
+            background: rgba(244, 67, 54, 0.3);
+            border: 1px solid #f44336;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.green {
+            background: #4CAF50;
+        }
+
+        .status-dot.red {
+            background: #f44336;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎂 GUM Birthday Party</h1>
+        <p class="subtitle">Virtual Birthday Celebrations with Friends</p>
+
+        <div class="section">
+            <h2>🎉 Create New Party</h2>
+            <input
+                type="text"
+                id="hostName"
+                placeholder="Your Name (e.g., Mom, Dad, Sarah)"
+                maxlength="20"
+            >
+            <button class="btn-primary" onclick="createRoom()" id="createBtn">
+                Create Party Room
+            </button>
+            <div class="loading" id="createLoading">Creating your party room...</div>
+            <div class="error-message" id="createError"></div>
+        </div>
+
+        <div class="divider">
+            <span>OR</span>
+        </div>
+
+        <div class="section">
+            <h2>🚪 Join Existing Party</h2>
+            <input
+                type="text"
+                id="guestName"
+                placeholder="Your Name"
+                maxlength="20"
+            >
+            <input
+                type="text"
+                id="roomCode"
+                placeholder="Room Code (e.g., ABC123)"
+                maxlength="6"
+                style="text-transform: uppercase;"
+            >
+            <button class="btn-secondary" onclick="joinRoom()" id="joinBtn">
+                Join Party
+            </button>
+            <div class="loading" id="joinLoading">Joining party...</div>
+            <div class="error-message" id="joinError"></div>
+        </div>
+
+        <div class="footer">
+            Invite friends • See the cake together • Celebrate!
+        </div>
+    </div>
+
+    <script>
+        // No socket connection in lobby - all room operations happen in room.html
+
+        // Create room
+        function createRoom() {
+            const userName = document.getElementById('hostName').value.trim();
+
+            if (!userName) {
+                showError('create', 'Please enter your name');
+                return;
+            }
+
+            // Store info and redirect - room.html will create the room
+            sessionStorage.setItem('userName', userName);
+            sessionStorage.setItem('action', 'create');
+            sessionStorage.removeItem('roomId'); // Clear any old room ID
+            window.location.href = 'room.html';
+        }
+
+        // Join room
+        function joinRoom() {
+            const userName = document.getElementById('guestName').value.trim();
+            const roomCode = document.getElementById('roomCode').value.trim().toUpperCase();
+
+            if (!userName) {
+                showError('join', 'Please enter your name');
+                return;
+            }
+
+            if (!roomCode || roomCode.length !== 6) {
+                showError('join', 'Please enter a valid 6-character room code');
+                return;
+            }
+
+            // Store info and redirect - room.html will join the room
+            sessionStorage.setItem('userName', userName);
+            sessionStorage.setItem('roomId', roomCode);
+            sessionStorage.setItem('action', 'join');
+            window.location.href = 'room.html';
+        }
+
+        // Helper function for showing errors
+        function showError(type, message) {
+            const errorDiv = document.getElementById(`${type}Error`);
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        }
+
+        // Auto-uppercase room code input
+        document.getElementById('roomCode').addEventListener('input', (e) => {
+            e.target.value = e.target.value.toUpperCase();
+        });
+
+        // Enter key handling
+        document.getElementById('hostName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') createRoom();
+        });
+
+        document.getElementById('guestName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                if (document.getElementById('roomCode').value) {
+                    joinRoom();
+                } else {
+                    document.getElementById('roomCode').focus();
+                }
+            }
+        });
+
+        document.getElementById('roomCode').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') joinRoom();
+        });
+    </script>
+</body>
+</html>

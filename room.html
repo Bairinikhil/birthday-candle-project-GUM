@@ -1,0 +1,1903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blow Out the Candle - AI Birthday Cake</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            position: relative;
+            overflow: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(255, 200, 100, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        #canvas-container {
+            width: 100%;
+            height: 100vh;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1;
+        }
+
+        .ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-top: 20px;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255, 165, 0, 0.5);
+        }
+
+        .instructions {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            color: #aaa;
+            text-align: center;
+        }
+
+        .status {
+            margin-top: auto;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        #status-text {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            color: #ffeb3b;
+        }
+
+        .detection-indicators {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .indicator {
+            padding: 8px 16px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            font-size: 0.9em;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .indicator.active {
+            background: rgba(76, 175, 80, 0.3);
+            border-color: #4caf50;
+        }
+
+        .reset-button {
+            margin-top: 20px;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            background: linear-gradient(135deg, #ff9800 0%, #f44336 100%);
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+            pointer-events: all;
+            display: none;
+        }
+
+        .reset-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 152, 0, 0.6);
+        }
+
+        .reset-button:active {
+            transform: translateY(0);
+        }
+
+        /* Hidden video element for camera feed */
+        #video {
+            display: none;
+        }
+
+        /* Smoke effect */
+        @keyframes smoke-rise {
+            0% {
+                transform: translateY(0) scale(0.5);
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-100px) scale(2);
+                opacity: 0;
+            }
+        }
+
+        /* Multiplayer UI */
+        .room-info {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            z-index: 100;
+            pointer-events: all;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .room-code {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+
+        .room-subtitle {
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 10px;
+        }
+
+        .copy-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+
+        .copy-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .leave-btn {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #f44336 0%, #e91e63 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-top: 10px;
+            margin-left: 8px;
+            transition: transform 0.2s;
+        }
+
+        .leave-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .room-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 10px 0;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.connected {
+            background: #4caf50;
+            box-shadow: 0 0 10px #4caf50;
+        }
+
+        .status-dot.disconnected {
+            background: #f44336;
+            box-shadow: 0 0 10px #f44336;
+            animation: none;
+        }
+
+        .connection-status .status-text {
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .participants {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 15px;
+            z-index: 100;
+            pointer-events: all;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            max-width: 250px;
+        }
+
+        .participants h3 {
+            margin-bottom: 15px;
+            font-size: 1.2em;
+            color: #ffd700;
+        }
+
+        .participant-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .participant {
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.3s;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+
+        .participant:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .participant.birthday-person {
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.3), rgba(255, 165, 0, 0.3));
+            border-color: #ffd700;
+            animation: glow 2s ease-in-out infinite;
+        }
+
+        .participant.me {
+            border-color: #4facfe;
+        }
+
+        .participant.host {
+            position: relative;
+        }
+
+        .participant.host::after {
+            content: '👑';
+            position: absolute;
+            right: 10px;
+            font-size: 1.2em;
+        }
+
+        .participant-name {
+            flex: 1;
+            font-weight: bold;
+        }
+
+        .participant-role {
+            font-size: 0.8em;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        @keyframes glow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 30px rgba(255, 215, 0, 0.8);
+            }
+        }
+
+        .host-controls {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        /* Video Chat Styles */
+        .video-container {
+            position: fixed;
+            bottom: 100px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 200px;
+            z-index: 50;
+            max-height: calc(100vh - 200px);
+            overflow-y: auto;
+        }
+
+        .video-participant {
+            position: relative;
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 10px;
+            overflow: hidden;
+            aspect-ratio: 4/3;
+            width: 180px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+        }
+
+        .video-participant video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .participant-name {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .video-controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 101;
+        }
+
+        .control-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 20px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        .mic-btn {
+            background: #4caf50;
+            color: white;
+        }
+
+        .mic-btn.muted {
+            background: #f44336;
+        }
+
+        .camera-btn {
+            background: #2196f3;
+            color: white;
+        }
+
+        .camera-btn.off {
+            background: #757575;
+        }
+
+        /* Mobile Responsive Styles */
+        @media (max-width: 768px) {
+            .room-info {
+                top: 10px;
+                left: 10px;
+                padding: 12px;
+                font-size: 0.85em;
+                max-width: calc(50% - 15px);
+            }
+
+            .room-code {
+                font-size: 1.2em;
+            }
+
+            .room-subtitle {
+                font-size: 0.8em;
+            }
+
+            .room-actions {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .copy-btn, .leave-btn {
+                width: 100%;
+                margin: 0;
+                padding: 6px 12px;
+                font-size: 0.8em;
+            }
+
+            .connection-status {
+                padding: 6px 8px;
+                font-size: 0.8em;
+            }
+
+            .participants {
+                top: 10px;
+                right: 10px;
+                padding: 12px;
+                font-size: 0.85em;
+                max-width: calc(50% - 15px);
+            }
+
+            .participants h3 {
+                font-size: 1em;
+            }
+
+            .participant {
+                padding: 6px;
+                font-size: 0.8em;
+            }
+
+            .ui-overlay h1 {
+                font-size: 1.5em;
+            }
+
+            .ui-overlay .instructions {
+                font-size: 0.85em;
+            }
+
+            .status {
+                font-size: 0.85em;
+            }
+
+            .detection-indicators {
+                flex-direction: column;
+                gap: 4px;
+            }
+
+            .reset-button {
+                padding: 10px 20px;
+                font-size: 0.9em;
+            }
+
+            .video-container {
+                bottom: 80px;
+                right: 10px;
+                max-width: 150px;
+                max-height: calc(100vh - 150px);
+            }
+
+            .video-participant {
+                width: 140px;
+            }
+
+            .video-controls {
+                bottom: 10px;
+                right: 10px;
+                gap: 8px;
+            }
+
+            .control-btn {
+                width: 45px;
+                height: 45px;
+                font-size: 18px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .room-info, .participants {
+                position: relative;
+                top: auto;
+                left: auto;
+                right: auto;
+                max-width: 100%;
+                margin: 10px;
+            }
+
+            .room-info {
+                margin-bottom: 5px;
+            }
+
+            .ui-overlay h1 {
+                font-size: 1.2em;
+                margin-bottom: 10px;
+            }
+
+            .video-container {
+                bottom: 70px;
+                right: 5px;
+                max-width: 120px;
+            }
+
+            .video-participant {
+                width: 110px;
+            }
+
+            .control-btn {
+                width: 40px;
+                height: 40px;
+                font-size: 16px;
+            }
+        }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+            }
+        }
+    </script>
+</head>
+<body>
+    <!-- Room Info -->
+    <div class="room-info">
+        <div class="room-code" id="roomCode">Loading...</div>
+        <div class="room-subtitle">Share this code with friends!</div>
+        <div class="connection-status" id="connection-status">
+            <span class="status-dot connected"></span>
+            <span class="status-text">Connected</span>
+        </div>
+        <div class="room-actions">
+            <button class="copy-btn" onclick="copyRoomCode()">📋 Copy Code</button>
+            <button class="leave-btn" onclick="leaveRoom()">🚪 Leave Room</button>
+        </div>
+    </div>
+
+    <!-- Participants List -->
+    <div class="participants">
+        <h3>🎉 Participants (<span id="participant-count">0</span>)</h3>
+        <div class="participant-list" id="participant-list"></div>
+        <div class="host-controls" id="host-controls" style="display: none;">
+            Click a participant to make them the birthday person
+        </div>
+    </div>
+
+    <div id="canvas-container"></div>
+
+    <div class="ui-overlay">
+        <h1>Blow Out the Candle</h1>
+        <p class="instructions" id="instructions">Position your face in front of the camera and blow to extinguish the flame!</p>
+
+        <div class="status">
+            <p id="status-text">Initializing camera...</p>
+            <div class="detection-indicators">
+                <span class="indicator" id="face-indicator">Face: ❌</span>
+                <span class="indicator" id="blow-indicator">Blowing: ❌</span>
+                <span class="indicator" id="audio-indicator">Audio: ❌</span>
+            </div>
+        </div>
+
+        <button id="reset-btn" class="reset-button">Light Again</button>
+    </div>
+
+    <!-- Hidden video element for camera feed -->
+    <video id="video" autoplay playsinline></video>
+
+    <!-- Birthday Song -->
+    <audio id="birthday-song" preload="auto">
+        <source src="happy-birthday-266285.mp3" type="audio/mpeg">
+    </audio>
+
+    <!-- Video Chat Container -->
+    <div class="video-container" id="video-container"></div>
+
+    <!-- Video Controls -->
+    <div class="video-controls">
+        <button class="control-btn mic-btn" id="mic-toggle" title="Toggle Microphone">
+            🎤
+        </button>
+        <button class="control-btn camera-btn" id="camera-toggle" title="Toggle Camera">
+            📹
+        </button>
+    </div>
+
+    <!-- Socket.io for multiplayer -->
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+
+    <!-- MediaPipe libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+
+    <!-- LiveKit for video chat -->
+    <script src="https://unpkg.com/livekit-client@2.5.8/dist/livekit-client.umd.js"></script>
+
+    <script type="module">
+        import * as THREE from 'three';
+
+        // ============================================
+        // 3D CAKE SETUP
+        // ============================================
+        let scene, camera, renderer, cakeGroup, flame, flameLight;
+        let isFlameVisible = true;
+
+        function initCake() {
+            const container = document.getElementById('canvas-container');
+
+            // Scene
+            scene = new THREE.Scene();
+
+            // Camera - zoomed out to make cake appear smaller
+            camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+            camera.position.set(0, 8, 25);
+            camera.lookAt(0, 3, 0);
+
+            // Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.outputColorSpace = THREE.SRGBColorSpace;
+            container.appendChild(renderer.domElement);
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const mainLight = new THREE.DirectionalLight(0xfffaed, 1.4);
+            mainLight.position.set(10, 20, 10);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.set(2048, 2048);
+            scene.add(mainLight);
+
+            const backLight = new THREE.DirectionalLight(0xddeeff, 0.8);
+            backLight.position.set(-10, 5, -20);
+            scene.add(backLight);
+
+            // Materials
+            const frostingSettings = { roughness: 0.4, metalness: 0.0 };
+
+            const bottomTierMat = new THREE.MeshStandardMaterial({ ...frostingSettings, color: 0x87CEEB });
+            const topTierMat = new THREE.MeshStandardMaterial({ ...frostingSettings, color: 0xFFFACD });
+            const pipingMat = new THREE.MeshStandardMaterial({ ...frostingSettings, color: 0xFF1493 });
+            const plateMat = new THREE.MeshStandardMaterial({ color: 0x98FF98, roughness: 0.1 });
+            const sprinkleMaterial = new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.1 });
+
+            cakeGroup = new THREE.Group();
+            scene.add(cakeGroup);
+
+            // Cake Layers
+            const bottomGeo = new THREE.CylinderGeometry(5, 5, 3.5, 64);
+            const bottomTier = new THREE.Mesh(bottomGeo, bottomTierMat);
+            bottomTier.position.y = 1.75;
+            bottomTier.receiveShadow = true;
+            bottomTier.castShadow = true;
+            cakeGroup.add(bottomTier);
+
+            const topGeo = new THREE.CylinderGeometry(3.5, 3.5, 3, 64);
+            const topTier = new THREE.Mesh(topGeo, topTierMat);
+            topTier.position.y = 5;
+            topTier.receiveShadow = true;
+            topTier.castShadow = true;
+            cakeGroup.add(topTier);
+
+            const plateGeo = new THREE.CylinderGeometry(6.5, 6, 0.2, 64);
+            const plate = new THREE.Mesh(plateGeo, plateMat);
+            plate.position.y = 0;
+            plate.receiveShadow = true;
+            cakeGroup.add(plate);
+
+            // Piping
+            function addPipingBorder(radius, yPos, count) {
+                const pipingGroup = new THREE.Group();
+                const dollopGeo = new THREE.ConeGeometry(0.35, 0.4, 5);
+
+                for (let i = 0; i < count; i++) {
+                    const dollop = new THREE.Mesh(dollopGeo, pipingMat);
+                    const angle = (i / count) * Math.PI * 2;
+                    dollop.position.set(Math.cos(angle) * radius, yPos, Math.sin(angle) * radius);
+                    dollop.rotation.y = Math.random() * Math.PI;
+                    dollop.rotation.x = 0.2;
+                    dollop.castShadow = true;
+                    dollop.receiveShadow = true;
+                    pipingGroup.add(dollop);
+                }
+                cakeGroup.add(pipingGroup);
+            }
+
+            addPipingBorder(5.1, 0.2, 50);
+            addPipingBorder(5, 3.5, 50);
+            addPipingBorder(3.5, 6.5, 35);
+
+            // Confetti/Sprinkles
+            function addConfetti(radius, height, yOffset, count) {
+                const confettiColors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff];
+                const geometry = new THREE.CylinderGeometry(0.1, 0.1, 0.05, 8);
+
+                for (let i = 0; i < count; i++) {
+                    const color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+                    const mat = sprinkleMaterial.clone();
+                    mat.color.setHex(color);
+
+                    const mesh = new THREE.Mesh(geometry, mat);
+
+                    const angle = Math.random() * Math.PI * 2;
+                    const r = radius + 0.02;
+                    const x = Math.cos(angle) * r;
+                    const z = Math.sin(angle) * r;
+                    const y = yOffset + (Math.random() - 0.5) * height;
+
+                    mesh.position.set(x, y, z);
+                    mesh.lookAt(0, y, 0);
+                    mesh.rotateX(Math.PI / 2);
+
+                    mesh.castShadow = true;
+                    mesh.receiveShadow = true;
+
+                    cakeGroup.add(mesh);
+                }
+            }
+
+            addConfetti(5, 3.5, 1.75, 200);
+            addConfetti(3.5, 3, 5, 100);
+
+            // Candle
+            const candleGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.2, 16);
+            const candleMat = new THREE.MeshStandardMaterial({ color: 0xff1493, roughness: 0.3 });
+            const candle = new THREE.Mesh(candleGeo, candleMat);
+            candle.position.set(0, 7.1, 0);
+            candle.castShadow = true;
+            cakeGroup.add(candle);
+
+            // Flame - natural teardrop shape
+            const flameGroup = new THREE.Group();
+
+            // Main flame body (teardrop shape)
+            const flameGeo = new THREE.SphereGeometry(0.25, 16, 16);
+            flameGeo.scale(1, 1.4, 1); // Stretch vertically for teardrop
+
+            // Gradient effect with multiple flame layers
+            const outerFlameMat = new THREE.MeshBasicMaterial({
+                color: 0xff6600,
+                transparent: true,
+                opacity: 0.9
+            });
+            const outerFlame = new THREE.Mesh(flameGeo, outerFlameMat);
+            outerFlame.position.set(0, 0.15, 0);
+            outerFlame.scale.set(1, 1.1, 1);
+            flameGroup.add(outerFlame);
+
+            // Middle flame layer
+            const middleFlameMat = new THREE.MeshBasicMaterial({
+                color: 0xffaa00,
+                transparent: true,
+                opacity: 0.95
+            });
+            const middleFlame = new THREE.Mesh(flameGeo, middleFlameMat);
+            middleFlame.position.set(0, 0.1, 0);
+            middleFlame.scale.set(0.75, 0.9, 0.75);
+            flameGroup.add(middleFlame);
+
+            // Inner flame core (bright white/yellow)
+            const innerFlameMat = new THREE.MeshBasicMaterial({
+                color: 0xffffdd,
+                transparent: true,
+                opacity: 1
+            });
+            const innerFlame = new THREE.Mesh(flameGeo, innerFlameMat);
+            innerFlame.position.set(0, 0.05, 0);
+            innerFlame.scale.set(0.45, 0.7, 0.45);
+            flameGroup.add(innerFlame);
+
+            flame = flameGroup;
+            flame.position.set(0, 7.85, 0);
+            cakeGroup.add(flame);
+
+            // Enhanced flame light with warm glow
+            flameLight = new THREE.PointLight(0xffaa00, 2, 5);
+            flameLight.position.set(0, 7.9, 0);
+            flameLight.castShadow = false;
+            cakeGroup.add(flameLight);
+
+            // Wick (visible when flame is out)
+            const wickGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.15, 8);
+            const wickMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
+            const wick = new THREE.Mesh(wickGeo, wickMat);
+            wick.position.set(0, 7.75, 0);
+            cakeGroup.add(wick);
+
+            // Animation
+            const clock = new THREE.Clock();
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                const time = clock.getElapsedTime();
+
+                // Flame flicker animation - natural movement
+                if (isFlameVisible) {
+                    // Main flame sway and flicker
+                    const flicker = Math.sin(time * 10) * 0.08 + Math.sin(time * 23) * 0.04;
+                    const sway = Math.sin(time * 3) * 0.05;
+
+                    flame.scale.set(1 + flicker, 1 + flicker * 1.2, 1 + flicker);
+                    flame.rotation.z = sway;
+
+                    // Light intensity flicker
+                    flameLight.intensity = 2 + Math.sin(time * 12) * 0.5 + Math.sin(time * 25) * 0.3;
+                }
+
+                renderer.render(scene, camera);
+            }
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+
+            animate();
+        }
+
+        function extinguishFlame() {
+            if (!isFlameVisible) return;
+
+            isFlameVisible = false;
+
+            // Animate flame shrinking
+            let scale = 1;
+            const shrinkInterval = setInterval(() => {
+                scale -= 0.1;
+                if (scale <= 0) {
+                    flame.visible = false;
+                    flameLight.intensity = 0;
+                    clearInterval(shrinkInterval);
+                    createSmoke();
+                    createConfetti();
+                } else {
+                    flame.scale.setScalar(scale);
+                    flameLight.intensity = scale;
+                }
+            }, 50);
+        }
+
+        // Expose to window immediately (before multiplayer override)
+        window.extinguishFlame = extinguishFlame;
+
+        function lightFlame() {
+            isFlameVisible = true;
+            flame.visible = true;
+            flame.scale.setScalar(1);
+            flameLight.intensity = 1;
+        }
+
+        // Expose to window for multiplayer access
+        window.lightFlame = lightFlame;
+
+        function createSmoke() {
+            // Create smoke particles using Three.js
+            const smokeGeometry = new THREE.SphereGeometry(0.1, 8, 8);
+            const smokeMaterial = new THREE.MeshBasicMaterial({
+                color: 0x888888,
+                transparent: true,
+                opacity: 0.5
+            });
+
+            for (let i = 0; i < 5; i++) {
+                setTimeout(() => {
+                    const smoke = new THREE.Mesh(smokeGeometry, smokeMaterial.clone());
+                    smoke.position.set(
+                        (Math.random() - 0.5) * 0.2,
+                        7.8,
+                        (Math.random() - 0.5) * 0.2
+                    );
+                    scene.add(smoke);
+
+                    let yPos = 7.8;
+                    let opacity = 0.5;
+                    const smokeInterval = setInterval(() => {
+                        yPos += 0.1;
+                        opacity -= 0.025;
+                        smoke.position.y = yPos;
+                        smoke.material.opacity = opacity;
+                        smoke.scale.multiplyScalar(1.05);
+
+                        if (opacity <= 0) {
+                            scene.remove(smoke);
+                            clearInterval(smokeInterval);
+                        }
+                    }, 50);
+                }, i * 100);
+            }
+        }
+
+        function createConfetti() {
+            // Create colorful confetti that falls from above
+            const confettiColors = [
+                0xff0000, 0xff6600, 0xffcc00, 0x00ff00,
+                0x0099ff, 0x6600ff, 0xff00ff, 0xff3399
+            ];
+
+            const confettiCount = 100;
+
+            for (let i = 0; i < confettiCount; i++) {
+                setTimeout(() => {
+                    // Random confetti shape (small rectangles or circles)
+                    const isRect = Math.random() > 0.5;
+                    let confettiGeo;
+
+                    if (isRect) {
+                        confettiGeo = new THREE.BoxGeometry(0.1, 0.15, 0.02);
+                    } else {
+                        confettiGeo = new THREE.CircleGeometry(0.08, 6);
+                    }
+
+                    const color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
+                    const confettiMat = new THREE.MeshBasicMaterial({
+                        color: color,
+                        side: THREE.DoubleSide
+                    });
+
+                    const confetti = new THREE.Mesh(confettiGeo, confettiMat);
+
+                    // Random starting position above the cake
+                    confetti.position.set(
+                        (Math.random() - 0.5) * 15,
+                        10 + Math.random() * 5,
+                        (Math.random() - 0.5) * 15
+                    );
+
+                    // Random initial rotation
+                    confetti.rotation.set(
+                        Math.random() * Math.PI * 2,
+                        Math.random() * Math.PI * 2,
+                        Math.random() * Math.PI * 2
+                    );
+
+                    scene.add(confetti);
+
+                    // Physics for falling confetti
+                    const velocity = {
+                        y: -0.05 - Math.random() * 0.05,
+                        x: (Math.random() - 0.5) * 0.02,
+                        z: (Math.random() - 0.5) * 0.02
+                    };
+
+                    const rotationSpeed = {
+                        x: (Math.random() - 0.5) * 0.2,
+                        y: (Math.random() - 0.5) * 0.2,
+                        z: (Math.random() - 0.5) * 0.2
+                    };
+
+                    const confettiInterval = setInterval(() => {
+                        // Update position
+                        confetti.position.y += velocity.y;
+                        confetti.position.x += velocity.x;
+                        confetti.position.z += velocity.z;
+
+                        // Add gravity
+                        velocity.y -= 0.002;
+
+                        // Rotate confetti
+                        confetti.rotation.x += rotationSpeed.x;
+                        confetti.rotation.y += rotationSpeed.y;
+                        confetti.rotation.z += rotationSpeed.z;
+
+                        // Remove when it falls below ground
+                        if (confetti.position.y < -2) {
+                            scene.remove(confetti);
+                            clearInterval(confettiInterval);
+                        }
+                    }, 16); // ~60fps
+
+                }, i * 10); // Stagger the confetti appearance
+            }
+        }
+
+        // ============================================
+        // BLOW DETECTION SYSTEM
+        // ============================================
+        class CandleSystem {
+            constructor() {
+                // DOM elements
+                this.video = document.getElementById('video');
+                this.statusText = document.getElementById('status-text');
+                this.faceIndicator = document.getElementById('face-indicator');
+                this.blowIndicator = document.getElementById('blow-indicator');
+                this.audioIndicator = document.getElementById('audio-indicator');
+                this.resetBtn = document.getElementById('reset-btn');
+
+                // State
+                this.isLit = true;
+                this.faceDetected = false;
+                this.blowingDetected = false;
+                this.audioBlowDetected = false;
+                this.blowConfidence = 0;
+                this.audioConfidence = 0;
+
+                // Configuration
+                this.BLOW_THRESHOLD = 0.4;
+                this.CONFIDENCE_THRESHOLD = 15;
+                this.AUDIO_THRESHOLD = 0.02;
+
+                // MediaPipe Face Mesh
+                this.faceMesh = null;
+                this.camera = null;
+
+                // Audio
+                this.audioContext = null;
+                this.analyser = null;
+                this.microphone = null;
+                this.dataArray = null;
+
+                // Initialize
+                this.init();
+            }
+
+            async init() {
+                this.resetBtn.addEventListener('click', () => this.reset());
+
+                try {
+                    await this.initCamera();
+                    await this.initFaceMesh();
+                    await this.initAudio();
+                    this.statusText.textContent = 'Ready! Blow toward the camera to extinguish the flame.';
+                } catch (error) {
+                    console.error('Initialization error:', error);
+                    this.statusText.textContent = 'Error: ' + error.message;
+                }
+            }
+
+            async initCamera() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: { width: 1280, height: 720 }
+                    });
+                    this.video.srcObject = stream;
+                    await new Promise(resolve => {
+                        this.video.onloadedmetadata = () => resolve();
+                    });
+                } catch (error) {
+                    throw new Error('Camera access denied or not available');
+                }
+            }
+
+            async initFaceMesh() {
+                this.faceMesh = new FaceMesh({
+                    locateFile: (file) => {
+                        return `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/${file}`;
+                    }
+                });
+
+                this.faceMesh.setOptions({
+                    maxNumFaces: 1,
+                    refineLandmarks: true,
+                    minDetectionConfidence: 0.5,
+                    minTrackingConfidence: 0.5
+                });
+
+                this.faceMesh.onResults((results) => this.onFaceMeshResults(results));
+
+                this.camera = new Camera(this.video, {
+                    onFrame: async () => {
+                        if (this.isLit) {
+                            await this.faceMesh.send({ image: this.video });
+                        }
+                    },
+                    width: 1280,
+                    height: 720
+                });
+
+                this.camera.start();
+            }
+
+            async initAudio() {
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+                    this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    this.analyser = this.audioContext.createAnalyser();
+                    this.microphone = this.audioContext.createMediaStreamSource(stream);
+
+                    this.analyser.fftSize = 2048;
+                    this.microphone.connect(this.analyser);
+
+                    const bufferLength = this.analyser.frequencyBinCount;
+                    this.dataArray = new Uint8Array(bufferLength);
+
+                    this.analyzeAudio();
+                } catch (error) {
+                    console.warn('Microphone access denied:', error);
+                    this.audioIndicator.textContent = 'Audio: ⚠️ (not available)';
+                }
+            }
+
+            analyzeAudio() {
+                if (!this.analyser || !this.isLit) {
+                    setTimeout(() => this.analyzeAudio(), 100);
+                    return;
+                }
+
+                this.analyser.getByteTimeDomainData(this.dataArray);
+
+                let sum = 0;
+                for (let i = 0; i < this.dataArray.length; i++) {
+                    const normalized = (this.dataArray[i] - 128) / 128;
+                    sum += normalized * normalized;
+                }
+                const rms = Math.sqrt(sum / this.dataArray.length);
+
+                if (rms > this.AUDIO_THRESHOLD) {
+                    this.audioBlowDetected = true;
+                    this.audioConfidence++;
+                    this.audioIndicator.classList.add('active');
+                    this.audioIndicator.textContent = 'Audio: ✓ Blowing sound detected';
+                } else {
+                    this.audioBlowDetected = false;
+                    this.audioConfidence = Math.max(0, this.audioConfidence - 1);
+                    this.audioIndicator.classList.remove('active');
+                    this.audioIndicator.textContent = 'Audio: ❌';
+                }
+
+                this.checkExtinguish();
+                requestAnimationFrame(() => this.analyzeAudio());
+            }
+
+            onFaceMeshResults(results) {
+                if (!this.isLit) return;
+
+                if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                    this.faceDetected = true;
+                    this.faceIndicator.classList.add('active');
+                    this.faceIndicator.textContent = 'Face: ✓';
+
+                    const landmarks = results.multiFaceLandmarks[0];
+                    const isBlowing = this.detectBlowing(landmarks);
+
+                    if (isBlowing) {
+                        this.blowingDetected = true;
+                        this.blowConfidence++;
+                        this.blowIndicator.classList.add('active');
+                        this.blowIndicator.textContent = 'Blowing: ✓ (' + this.blowConfidence + ')';
+                    } else {
+                        this.blowingDetected = false;
+                        this.blowConfidence = Math.max(0, this.blowConfidence - 1);
+                        this.blowIndicator.classList.remove('active');
+                        this.blowIndicator.textContent = 'Blowing: ❌';
+                    }
+
+                    this.checkExtinguish();
+                } else {
+                    this.faceDetected = false;
+                    this.faceIndicator.classList.remove('active');
+                    this.faceIndicator.textContent = 'Face: ❌';
+                }
+            }
+
+            detectBlowing(landmarks) {
+                const upperLipTop = landmarks[13];
+                const lowerLipBottom = landmarks[14];
+                const leftMouth = landmarks[61];
+                const rightMouth = landmarks[291];
+
+                const mouthWidth = this.distance(leftMouth, rightMouth);
+                const mouthHeight = this.distance(upperLipTop, lowerLipBottom);
+                const mouthAspectRatio = mouthHeight / mouthWidth;
+
+                const isBlowing = mouthAspectRatio > 0.15 && mouthAspectRatio < this.BLOW_THRESHOLD;
+                const mouthArea = mouthWidth * mouthHeight;
+                const isPursed = mouthArea < 0.015;
+
+                return isBlowing && isPursed;
+            }
+
+            distance(point1, point2) {
+                const dx = point1.x - point2.x;
+                const dy = point1.y - point2.y;
+                const dz = point1.z - point2.z;
+                return Math.sqrt(dx * dx + dy * dy + dz * dz);
+            }
+
+            checkExtinguish() {
+                if (!this.isLit) return;
+
+                // In multiplayer mode, only birthday person can blow
+                if (window.roomData && window.roomData.birthdayPerson !== window.mySocketId) {
+                    return;
+                }
+
+                const shouldExtinguish =
+                    (this.blowConfidence > this.CONFIDENCE_THRESHOLD) ||
+                    (this.blowConfidence > 5 && this.audioConfidence > 5);
+
+                if (shouldExtinguish) {
+                    this.extinguish();
+                }
+            }
+
+            extinguish() {
+                if (!this.isLit) return;
+
+                this.isLit = false;
+                // IMPORTANT: Call window.extinguishFlame so multiplayer override can intercept
+                window.extinguishFlame();
+                this.statusText.textContent = '🎉 You blew out the candle!';
+
+                setTimeout(() => {
+                    this.resetBtn.style.display = 'block';
+                }, 800);
+
+                this.blowConfidence = 0;
+                this.audioConfidence = 0;
+            }
+
+            reset() {
+                this.isLit = true;
+                lightFlame();
+                this.resetBtn.style.display = 'none';
+                this.statusText.textContent = 'Ready! Blow toward the camera to extinguish the flame.';
+                this.blowConfidence = 0;
+                this.audioConfidence = 0;
+
+                if (this.camera) {
+                    this.camera.start();
+                }
+            }
+        }
+
+        // Global reference to candle system for multiplayer
+        let candleSystem;
+
+        // Store reference to original extinguish
+        let originalExtinguishFlame = null;
+
+        // Initialize everything
+        window.addEventListener('load', () => {
+            initCake();
+            candleSystem = new CandleSystem();
+
+            // Expose to window for multiplayer script access
+            window.candleSystem = candleSystem;
+
+            // Save original extinguishFlame function BEFORE overriding it
+            console.log('💾 Saving original extinguishFlame:', typeof window.extinguishFlame);
+            window.originalExtinguishFlame = window.extinguishFlame;
+            originalExtinguishFlame = window.extinguishFlame;
+            console.log('✅ window.originalExtinguishFlame saved:', typeof window.originalExtinguishFlame);
+
+            // Set up the override BEFORE initMultiplayer
+            setupExtinguishOverride();
+
+            initMultiplayer();
+        });
+    </script>
+
+    <script>
+        // ============================================
+        // MULTIPLAYER SYSTEM
+        // ============================================
+
+        const SERVER_URL = 'http://localhost:3001';
+        let socket;
+        let roomData = null;
+        let mySocketId = null;
+        let myRole = null;
+
+        // Expose to window for access from CandleSystem
+        window.roomData = null;
+        window.mySocketId = null;
+
+        // Function to set up the extinguish override
+        function setupExtinguishOverride() {
+            console.log('🔧 Setting up extinguishFlame override');
+
+            window.extinguishFlame = function() {
+                console.log('🔥 extinguishFlame called');
+                console.log('   roomData:', window.roomData);
+                console.log('   birthdayPerson:', window.roomData?.birthdayPerson);
+                console.log('   mySocketId:', window.mySocketId);
+                console.log('   socket exists:', !!socket);
+
+                // Check if we're in multiplayer mode and should emit
+                if (window.roomData && window.mySocketId && socket) {
+                    if (window.roomData.birthdayPerson === window.mySocketId && !window.roomData.candleBlown) {
+                        console.log('✅ Emitting blow-candle event to server');
+                        socket.emit('blow-candle', { roomId: window.roomData.id });
+                        // Don't run animation - let server broadcast handle it
+                        return;
+                    } else {
+                        console.log('❌ Not birthday person or already blown - blocking local execution');
+                        // Not birthday person - block the blow
+                        return;
+                    }
+                }
+
+                // Fallback: if multiplayer not initialized yet, run original
+                console.log('⚠️ Multiplayer not ready, running original extinguish');
+                if (originalExtinguishFlame) {
+                    originalExtinguishFlame();
+                }
+            };
+
+            console.log('✅ Override installed successfully');
+        }
+
+        function initMultiplayer() {
+            // Get room info from session storage
+            const roomId = sessionStorage.getItem('roomId');
+            const userName = sessionStorage.getItem('userName');
+            const action = sessionStorage.getItem('action'); // 'create' or 'join'
+
+            if (!userName) {
+                alert('No user information found. Redirecting to lobby...');
+                window.location.href = 'lobby.html';
+                return;
+            }
+
+            // Update room code display (will update after room is created/joined)
+            document.getElementById('roomCode').textContent = roomId || 'Connecting...';
+
+            // Connect to Socket.io server
+            socket = io(SERVER_URL);
+
+            // Socket event handlers
+            socket.on('connect', () => {
+                mySocketId = socket.id;
+                window.mySocketId = socket.id;
+                console.log('Connected:', mySocketId);
+
+                // Create or join room based on action
+                if (action === 'create') {
+                    console.log('Creating new room...');
+                    socket.emit('create-room', { userName });
+                } else if (roomId) {
+                    console.log('Joining room:', roomId);
+                    socket.emit('join-room', { roomId, userName });
+                } else {
+                    alert('No room information. Redirecting to lobby...');
+                    window.location.href = 'lobby.html';
+                }
+            });
+
+            socket.on('room-created', (data) => {
+                console.log('Room created:', data);
+                roomData = data.roomData;
+                window.roomData = data.roomData;
+
+                // Update session storage with new room ID
+                sessionStorage.setItem('roomId', data.roomId);
+                sessionStorage.setItem('role', 'host');
+                sessionStorage.setItem('action', 'joined'); // Change action so refresh works
+
+                // Update UI
+                document.getElementById('roomCode').textContent = data.roomId;
+                updateConnectionStatus(true);
+                updateParticipantsList();
+                updateInstructions();
+
+                // Request LiveKit token for video chat
+                console.log('🎉 Room created, requesting video token...');
+                socket.emit('request-livekit-token', {
+                    roomId: data.roomData.id,
+                    userName: data.roomData.users.find(u => u.socketId === socket.id).name
+                });
+            });
+
+            socket.on('room-joined', (data) => {
+                console.log('Joined room:', data);
+                roomData = data.roomData;
+                window.roomData = data.roomData;
+
+                // Update session storage
+                sessionStorage.setItem('role', 'guest');
+                sessionStorage.setItem('action', 'joined'); // Change action so refresh works
+
+                updateConnectionStatus(true);
+                updateParticipantsList();
+                updateInstructions();
+
+                // Request LiveKit token for video chat
+                console.log('🎉 Room joined, requesting video token...');
+                socket.emit('request-livekit-token', {
+                    roomId: data.roomData.id,
+                    userName: data.roomData.users.find(u => u.socketId === socket.id).name
+                });
+            });
+
+            socket.on('user-joined', (data) => {
+                console.log('User joined:', data);
+                roomData = data.roomData;
+                window.roomData = data.roomData;
+                updateParticipantsList();
+            });
+
+            socket.on('user-left', (data) => {
+                console.log('User left:', data);
+                roomData = data.roomData;
+                window.roomData = data.roomData;
+                updateParticipantsList();
+            });
+
+            socket.on('birthday-person-set', (data) => {
+                console.log('Birthday person set:', data);
+                roomData = data.roomData;
+                window.roomData = data.roomData;
+                updateParticipantsList();
+                updateInstructions();
+            });
+
+            socket.on('candle-blown', (data) => {
+                console.log('🎊 ========== CANDLE BLOWN EVENT RECEIVED ==========');
+                console.log('📥 Event data:', data);
+                console.log('👤 Blown by:', data.blownBy);
+                console.log('🪟 window.candleSystem exists:', !!window.candleSystem);
+                console.log('🔥 window.originalExtinguishFlame type:', typeof window.originalExtinguishFlame);
+                console.log('🔥 window.originalExtinguishFlame value:', window.originalExtinguishFlame);
+
+                roomData = data.roomData;
+                window.roomData = data.roomData;
+
+                // Trigger celebration for everyone (regardless of current state)
+                if (window.candleSystem) {
+                    console.log('✅ candleSystem exists, proceeding with celebration');
+                    window.candleSystem.isLit = false;
+
+                    // Play birthday song
+                    playBirthdaySong();
+
+                    // Call the ORIGINAL extinguishFlame function (not our multiplayer override)
+                    if (typeof window.originalExtinguishFlame === 'function') {
+                        console.log('🔥 Calling window.originalExtinguishFlame()...');
+                        try {
+                            window.originalExtinguishFlame();
+                            console.log('✅ originalExtinguishFlame executed successfully');
+                        } catch (error) {
+                            console.error('❌ Error executing originalExtinguishFlame:', error);
+                        }
+                    } else {
+                        console.error('❌ window.originalExtinguishFlame is not a function!');
+                    }
+
+                    const blownByUser = roomData.users.find(u => u.socketId === data.blownBy);
+                    if (blownByUser) {
+                        console.log('📝 Setting status text for user:', blownByUser.name);
+                        window.candleSystem.statusText.textContent = `🎉 ${blownByUser.name} blew out the candle!`;
+                    }
+
+                    // Show reset button only for host
+                    if (roomData.host === mySocketId) {
+                        console.log('👑 I am host, showing reset button');
+                        setTimeout(() => {
+                            window.candleSystem.resetBtn.style.display = 'block';
+                        }, 800);
+                    }
+                } else {
+                    console.error('❌ window.candleSystem does not exist!');
+                }
+                console.log('🎊 ========== END CANDLE BLOWN HANDLER ==========');
+            });
+
+            socket.on('candle-reset', (data) => {
+                console.log('🔄 ========== CANDLE RESET EVENT RECEIVED ==========');
+                roomData = data.roomData;
+                window.roomData = data.roomData;
+
+                // Reset for everyone
+                if (window.candleSystem) {
+                    console.log('✅ Resetting candle for everyone');
+                    window.candleSystem.isLit = true;
+
+                    // Use window-exposed function
+                    if (typeof window.lightFlame === 'function') {
+                        console.log('🔥 Calling window.lightFlame()...');
+                        window.lightFlame();
+                    } else {
+                        console.error('❌ window.lightFlame is not defined!');
+                    }
+
+                    window.candleSystem.resetBtn.style.display = 'none';
+                    updateInstructions();
+                    window.candleSystem.blowConfidence = 0;
+                    window.candleSystem.audioConfidence = 0;
+
+                    if (window.candleSystem.camera) {
+                        console.log('📹 Restarting camera');
+                        window.candleSystem.camera.start();
+                    }
+                } else {
+                    console.error('❌ window.candleSystem not found!');
+                }
+                console.log('🔄 ========== END CANDLE RESET HANDLER ==========');
+            });
+
+            socket.on('error', (data) => {
+                console.error('Socket error:', data);
+                alert('Error: ' + data.message);
+            });
+
+            socket.on('disconnect', () => {
+                console.log('Disconnected from server');
+                updateConnectionStatus(false);
+                alert('Disconnected from server. Please refresh to reconnect.');
+            });
+
+            // Handle LiveKit token response for video chat
+            socket.on('livekit-token', async (data) => {
+                console.log('🎫 Received LiveKit token');
+                try {
+                    const videoManager = new VideoManager();
+                    await videoManager.connect(data.token, data.url);
+                } catch (error) {
+                    console.error('❌ Error connecting to video:', error);
+                    alert('Failed to connect to video chat. Please check your camera/microphone permissions.');
+                }
+            });
+
+            // Override is already set up at the top of this script block
+            console.log('✅ initMultiplayer complete - socket ready');
+        }
+
+        function updateParticipantsList() {
+            if (!roomData) return;
+
+            const listDiv = document.getElementById('participant-list');
+            const countSpan = document.getElementById('participant-count');
+
+            countSpan.textContent = roomData.users.length;
+            listDiv.innerHTML = '';
+
+            roomData.users.forEach(user => {
+                const div = document.createElement('div');
+                div.className = 'participant';
+
+                // Add classes for styling
+                if (user.socketId === mySocketId) {
+                    div.classList.add('me');
+                }
+                if (user.role === 'host') {
+                    div.classList.add('host');
+                }
+                if (user.socketId === roomData.birthdayPerson) {
+                    div.classList.add('birthday-person');
+                }
+
+                // Create name and emoji
+                let displayName = user.name;
+                if (user.socketId === mySocketId) {
+                    displayName += ' (You)';
+                }
+                if (user.socketId === roomData.birthdayPerson) {
+                    displayName = '🎂 ' + displayName;
+                }
+
+                div.innerHTML = `<div class="participant-name">${displayName}</div>`;
+
+                // Allow host to click users to set birthday person
+                if (roomData.host === mySocketId && user.socketId !== roomData.birthdayPerson) {
+                    div.onclick = () => setBirthdayPerson(user.socketId);
+                    div.title = 'Click to make birthday person';
+                }
+
+                listDiv.appendChild(div);
+            });
+
+            // Show/hide host controls
+            const hostControls = document.getElementById('host-controls');
+            if (roomData.host === mySocketId) {
+                hostControls.style.display = 'block';
+            } else {
+                hostControls.style.display = 'none';
+            }
+        }
+
+        function updateInstructions() {
+            if (!roomData) return;
+
+            const instructionsEl = document.getElementById('instructions');
+
+            if (!roomData.birthdayPerson) {
+                instructionsEl.textContent = 'Waiting for host to choose the birthday person...';
+            } else if (roomData.birthdayPerson === mySocketId) {
+                instructionsEl.textContent = 'You are the birthday person! Blow out the candle!';
+                instructionsEl.style.color = '#ffd700';
+            } else {
+                const birthdayUser = roomData.users.find(u => u.socketId === roomData.birthdayPerson);
+                instructionsEl.textContent = `${birthdayUser.name} is the birthday person. Watch the celebration!`;
+                instructionsEl.style.color = '#aaa';
+            }
+        }
+
+        function setBirthdayPerson(socketId) {
+            if (!roomData || roomData.host !== mySocketId) return;
+
+            socket.emit('set-birthday-person', {
+                roomId: roomData.id,
+                targetSocketId: socketId
+            });
+        }
+
+        function copyRoomCode() {
+            const roomCode = document.getElementById('roomCode').textContent;
+            navigator.clipboard.writeText(roomCode).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                }, 2000);
+            });
+        }
+
+        function leaveRoom() {
+            if (confirm('Are you sure you want to leave the room?')) {
+                // Disconnect from LiveKit if connected
+                if (window.videoManager) {
+                    window.videoManager.disconnect();
+                }
+
+                // Redirect to lobby
+                window.location.href = 'lobby.html';
+            }
+        }
+
+        function updateConnectionStatus(connected) {
+            const statusElement = document.getElementById('connection-status');
+            const dot = statusElement.querySelector('.status-dot');
+            const text = statusElement.querySelector('.status-text');
+
+            if (connected) {
+                dot.classList.add('connected');
+                dot.classList.remove('disconnected');
+                text.textContent = 'Connected';
+            } else {
+                dot.classList.remove('connected');
+                dot.classList.add('disconnected');
+                text.textContent = 'Disconnected';
+            }
+        }
+
+        function playBirthdaySong() {
+            const birthdaySong = document.getElementById('birthday-song');
+            if (birthdaySong) {
+                birthdaySong.volume = 0.5;
+                birthdaySong.currentTime = 0; // Start from beginning
+                birthdaySong.play().catch(err => console.log('Could not play birthday song:', err));
+            }
+        }
+
+        // ============================================
+        // LIVEKIT VIDEO SYSTEM
+        // ============================================
+
+        class VideoManager {
+            constructor() {
+                this.room = null;
+                this.isConnected = false;
+                this.isMicEnabled = true;
+                this.isCameraEnabled = true;
+                this.videoContainer = document.getElementById('video-container');
+                this.micBtn = document.getElementById('mic-toggle');
+                this.cameraBtn = document.getElementById('camera-toggle');
+
+                this.setupControls();
+            }
+
+            async connect(token, url) {
+                try {
+                    console.log('🎥 Connecting to LiveKit room...');
+
+                    // Access LiveKit from window object
+                    const LK = window.LivekitClient;
+                    if (!LK) {
+                        throw new Error('LiveKit library not loaded');
+                    }
+
+                    this.room = new LK.Room({
+                        adaptiveStream: true,
+                        dynacast: true,
+                    });
+
+                    // Set up event listeners
+                    this.room
+                        .on(LK.RoomEvent.TrackSubscribed, this.handleTrackSubscribed.bind(this))
+                        .on(LK.RoomEvent.TrackUnsubscribed, this.handleTrackUnsubscribed.bind(this))
+                        .on(LK.RoomEvent.LocalTrackPublished, this.handleLocalTrackPublished.bind(this))
+                        .on(LK.RoomEvent.ParticipantConnected, this.handleParticipantConnected.bind(this))
+                        .on(LK.RoomEvent.ParticipantDisconnected, this.handleParticipantDisconnected.bind(this))
+                        .on(LK.RoomEvent.Disconnected, this.handleDisconnected.bind(this));
+
+                    // Connect to room
+                    await this.room.connect(url, token);
+                    console.log('✅ Connected to LiveKit room');
+
+                    // Publish local tracks (camera + microphone)
+                    await this.room.localParticipant.enableCameraAndMicrophone();
+                    console.log('✅ Camera and microphone enabled');
+
+                    this.isConnected = true;
+                } catch (error) {
+                    console.error('❌ Failed to connect to LiveKit:', error);
+                    alert('Failed to connect to video chat. Please check camera/mic permissions.');
+                }
+            }
+
+            addLocalVideo() {
+                const localParticipant = this.room.localParticipant;
+
+                if (!localParticipant || !localParticipant.videoTracks) {
+                    console.warn('⚠️ Local participant or video tracks not available');
+                    return;
+                }
+
+                // Get video track publication
+                const videoTrackPub = Array.from(localParticipant.videoTracks.values())[0];
+
+                if (videoTrackPub && videoTrackPub.track) {
+                    const videoElement = videoTrackPub.track.attach();
+                    this.createParticipantElement(
+                        localParticipant.identity,
+                        localParticipant.name + ' (You)',
+                        videoElement,
+                        true
+                    );
+                    console.log('✅ Local video added');
+                } else {
+                    console.warn('⚠️ No local video track available yet');
+                }
+            }
+
+            handleTrackSubscribed(track, publication, participant) {
+                console.log('📹 Track subscribed:', participant.name, track.kind);
+
+                if (track.kind === 'video') {
+                    const videoElement = track.attach();
+                    this.createParticipantElement(participant.identity, participant.name, videoElement);
+                }
+            }
+
+            handleTrackUnsubscribed(track, publication, participant) {
+                console.log('📹 Track unsubscribed:', participant.name);
+
+                if (track.kind === 'video') {
+                    track.detach();
+                    this.removeParticipantElement(participant.identity);
+                }
+            }
+
+            handleLocalTrackPublished(publication, participant) {
+                console.log('📹 Local track published:', publication.kind);
+
+                if (publication.kind === 'video' && publication.track) {
+                    const videoElement = publication.track.attach();
+                    this.createParticipantElement(
+                        participant.identity,
+                        participant.name + ' (You)',
+                        videoElement,
+                        true
+                    );
+                    console.log('✅ Local video added');
+                }
+            }
+
+            handleParticipantConnected(participant) {
+                console.log('👤 Participant connected:', participant.name);
+            }
+
+            handleParticipantDisconnected(participant) {
+                console.log('👤 Participant disconnected:', participant.name);
+                this.removeParticipantElement(participant.identity);
+            }
+
+            handleDisconnected() {
+                console.log('🔌 Disconnected from LiveKit room');
+                this.isConnected = false;
+                this.videoContainer.innerHTML = '';
+            }
+
+            createParticipantElement(identity, name, videoElement, isLocal = false) {
+                // Remove existing element if present
+                this.removeParticipantElement(identity);
+
+                const participantDiv = document.createElement('div');
+                participantDiv.className = 'video-participant';
+                participantDiv.id = `video-${identity}`;
+
+                if (isLocal) {
+                    videoElement.style.transform = 'scaleX(-1)'; // Mirror local video
+                }
+
+                const nameTag = document.createElement('div');
+                nameTag.className = 'participant-name';
+                nameTag.textContent = name;
+
+                participantDiv.appendChild(videoElement);
+                participantDiv.appendChild(nameTag);
+                this.videoContainer.appendChild(participantDiv);
+            }
+
+            removeParticipantElement(identity) {
+                const element = document.getElementById(`video-${identity}`);
+                if (element) {
+                    element.remove();
+                }
+            }
+
+            setupControls() {
+                this.micBtn.addEventListener('click', () => this.toggleMicrophone());
+                this.cameraBtn.addEventListener('click', () => this.toggleCamera());
+            }
+
+            async toggleMicrophone() {
+                if (!this.room) return;
+
+                this.isMicEnabled = !this.isMicEnabled;
+                await this.room.localParticipant.setMicrophoneEnabled(this.isMicEnabled);
+
+                this.micBtn.classList.toggle('muted', !this.isMicEnabled);
+                this.micBtn.textContent = this.isMicEnabled ? '🎤' : '🔇';
+                console.log('🎤 Microphone:', this.isMicEnabled ? 'ON' : 'OFF');
+            }
+
+            async toggleCamera() {
+                if (!this.room) return;
+
+                this.isCameraEnabled = !this.isCameraEnabled;
+                await this.room.localParticipant.setCameraEnabled(this.isCameraEnabled);
+
+                this.cameraBtn.classList.toggle('off', !this.isCameraEnabled);
+                this.cameraBtn.textContent = this.isCameraEnabled ? '📹' : '📷';
+                console.log('📹 Camera:', this.isCameraEnabled ? 'ON' : 'OFF');
+            }
+
+            disconnect() {
+                if (this.room) {
+                    this.room.disconnect();
+                    this.room = null;
+                }
+            }
+        }
+
+        // Override reset button behavior
+        document.addEventListener('DOMContentLoaded', () => {
+            const resetBtn = document.getElementById('reset-btn');
+            if (resetBtn) {
+                resetBtn.onclick = function() {
+                    if (roomData && roomData.host === mySocketId) {
+                        socket.emit('reset-candle', { roomId: roomData.id });
+                    }
+                };
+            }
+        });
+    </script>
+</body>
+</html>
