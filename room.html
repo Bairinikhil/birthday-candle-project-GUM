@@ -1059,6 +1059,8 @@
                 this.analyser = null;
                 this.microphone = null;
                 this.dataArray = null;
+                this.frequencyData = null; // For frequency analysis
+                this.audioInitPending = false; // Track if waiting for LiveKit
 
                 // Initialize
                 this.init();
@@ -1071,7 +1073,7 @@
                     await this.initCamera();
                     await this.initFaceMesh();
                     await this.initAudio();
-                    this.statusText.textContent = 'Ready! Blow toward the camera to extinguish the flame.';
+                    this.statusText.textContent = 'Ready! Waiting for microphone from video chat...';
                 } catch (error) {
                     console.error('Initialization error:', error);
                     this.statusText.textContent = 'Error: ' + error.message;
@@ -1123,33 +1125,98 @@
 
             async initAudio() {
                 try {
-                    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    // Wait for LiveKit to provide the audio track
+                    // This prevents conflict between MediaPipe and LiveKit
+                    console.log('⏳ Waiting for LiveKit audio track...');
 
+                    // Store reference for later initialization
+                    this.audioInitPending = true;
+
+                    // Note: Audio will be initialized by LiveKit via window.initBlowDetectionAudio()
+                } catch (error) {
+                    console.warn('Audio initialization error:', error);
+                    this.audioIndicator.textContent = 'Audio: ⚠️ (not available)';
+                }
+            }
+
+            // Called by LiveKit after audio track is available
+            initializeAudioFromLiveKit(audioTrack) {
+                try {
+                    console.log('🎤 Initializing blow detection with LiveKit audio track');
+
+                    // Create AudioContext and connect to LiveKit's audio track
                     this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
                     this.analyser = this.audioContext.createAnalyser();
-                    this.microphone = this.audioContext.createMediaStreamSource(stream);
 
-                    this.analyser.fftSize = 2048;
+                    // Get the MediaStream from LiveKit's audio track
+                    const mediaStream = new MediaStream([audioTrack.mediaStreamTrack]);
+                    this.microphone = this.audioContext.createMediaStreamSource(mediaStream);
+
+                    // Increase FFT size for better frequency resolution
+                    this.analyser.fftSize = 4096; // Higher resolution for frequency analysis
                     this.microphone.connect(this.analyser);
 
                     const bufferLength = this.analyser.frequencyBinCount;
                     this.dataArray = new Uint8Array(bufferLength);
+                    this.frequencyData = new Uint8Array(bufferLength); // For frequency analysis
 
+                    this.audioInitPending = false;
                     this.analyzeAudio();
+
+                    console.log('✅ Blow detection audio initialized');
+                    this.statusText.textContent = 'Ready! Blow toward the camera to extinguish the flame.';
                 } catch (error) {
-                    console.warn('Microphone access denied:', error);
+                    console.warn('Microphone access error:', error);
                     this.audioIndicator.textContent = 'Audio: ⚠️ (not available)';
                 }
             }
 
             analyzeAudio() {
-                if (!this.analyser || !this.isLit) {
+                if (!this.analyser || !this.isLit || this.audioInitPending) {
                     setTimeout(() => this.analyzeAudio(), 100);
                     return;
                 }
 
-                this.analyser.getByteTimeDomainData(this.dataArray);
+                // Get frequency data for frequency analysis
+                this.analyser.getByteFrequencyData(this.frequencyData);
 
+                // Calculate energy in different frequency bands
+                const sampleRate = this.audioContext.sampleRate;
+                const fftSize = this.analyser.fftSize;
+                const binWidth = sampleRate / fftSize;
+
+                // Frequency ranges:
+                // Blowing: 100-500 Hz (low rumbling noise)
+                // Talking: 300-3000 Hz (voice with harmonics)
+                const lowFreqStart = Math.floor(100 / binWidth);
+                const lowFreqEnd = Math.floor(500 / binWidth);
+                const midFreqStart = Math.floor(300 / binWidth);
+                const midFreqEnd = Math.floor(1500 / binWidth);
+                const highFreqStart = Math.floor(1500 / binWidth);
+                const highFreqEnd = Math.floor(3000 / binWidth);
+
+                // Calculate energy in each band
+                let lowEnergy = 0;
+                let midEnergy = 0;
+                let highEnergy = 0;
+
+                for (let i = lowFreqStart; i < lowFreqEnd; i++) {
+                    lowEnergy += this.frequencyData[i];
+                }
+                for (let i = midFreqStart; i < midFreqEnd; i++) {
+                    midEnergy += this.frequencyData[i];
+                }
+                for (let i = highFreqStart; i < highFreqEnd; i++) {
+                    highEnergy += this.frequencyData[i];
+                }
+
+                // Normalize by number of bins
+                lowEnergy /= (lowFreqEnd - lowFreqStart);
+                midEnergy /= (midFreqEnd - midFreqStart);
+                highEnergy /= (highFreqEnd - highFreqStart);
+
+                // Get overall volume (RMS) for threshold
+                this.analyser.getByteTimeDomainData(this.dataArray);
                 let sum = 0;
                 for (let i = 0; i < this.dataArray.length; i++) {
                     const normalized = (this.dataArray[i] - 128) / 128;
@@ -1157,16 +1224,37 @@
                 }
                 const rms = Math.sqrt(sum / this.dataArray.length);
 
-                if (rms > this.AUDIO_THRESHOLD) {
+                // Blowing detection logic:
+                // 1. Must have sufficient volume
+                // 2. Low frequency energy should be high (rumbling sound)
+                // 3. Low-to-mid ratio should be high (more low than voice frequencies)
+                // 4. Mid-to-high ratio should be high (less harmonics than speech)
+
+                const hasVolume = rms > this.AUDIO_THRESHOLD;
+                const lowToMidRatio = midEnergy > 0 ? lowEnergy / midEnergy : 0;
+                const isLowFreqDominant = lowEnergy > 20 && lowToMidRatio > 0.7; // More low freq than mid
+                const isNotSpeech = highEnergy < 30; // Speech has more high frequency content
+
+                const isBlowing = hasVolume && isLowFreqDominant && isNotSpeech;
+
+                if (isBlowing) {
                     this.audioBlowDetected = true;
                     this.audioConfidence++;
                     this.audioIndicator.classList.add('active');
-                    this.audioIndicator.textContent = 'Audio: ✓ Blowing sound detected';
+                    this.audioIndicator.textContent = `Audio: ✓ Blowing (L:${Math.round(lowEnergy)} M:${Math.round(midEnergy)})`;
                 } else {
                     this.audioBlowDetected = false;
                     this.audioConfidence = Math.max(0, this.audioConfidence - 1);
                     this.audioIndicator.classList.remove('active');
-                    this.audioIndicator.textContent = 'Audio: ❌';
+
+                    // Show why it's not detecting (for debugging)
+                    if (!hasVolume) {
+                        this.audioIndicator.textContent = 'Audio: ❌ (too quiet)';
+                    } else if (!isLowFreqDominant) {
+                        this.audioIndicator.textContent = 'Audio: ❌ (speech detected)';
+                    } else {
+                        this.audioIndicator.textContent = 'Audio: ❌';
+                    }
                 }
 
                 this.checkExtinguish();
@@ -1806,6 +1894,16 @@
                         true
                     );
                     console.log('✅ Local video added');
+                }
+
+                // Share audio track with blow detection system
+                if (publication.kind === 'audio' && publication.track) {
+                    console.log('🎤 Sharing audio track with blow detection');
+                    if (window.candleSystem && window.candleSystem.initializeAudioFromLiveKit) {
+                        window.candleSystem.initializeAudioFromLiveKit(publication.track);
+                    } else {
+                        console.warn('⚠️ Candle system not ready for audio initialization');
+                    }
                 }
             }
 
