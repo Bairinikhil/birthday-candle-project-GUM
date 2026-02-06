@@ -127,6 +127,88 @@
             transform: translateY(0);
         }
 
+        /* Ready to Blow Button */
+        .ready-button {
+            margin-top: 20px;
+            padding: 20px 50px;
+            font-size: 1.5em;
+            background: linear-gradient(135deg, #4CAF50 0%, #8BC34A 100%);
+            color: white;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 6px 25px rgba(76, 175, 80, 0.5);
+            pointer-events: all;
+            animation: pulse-ready 2s ease-in-out infinite;
+        }
+
+        .ready-button:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 10px 35px rgba(76, 175, 80, 0.7);
+        }
+
+        .ready-button:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        @keyframes pulse-ready {
+            0%, 100% {
+                box-shadow: 0 6px 25px rgba(76, 175, 80, 0.5);
+            }
+            50% {
+                box-shadow: 0 8px 35px rgba(76, 175, 80, 0.8);
+            }
+        }
+
+        /* Countdown Overlay */
+        .countdown-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            backdrop-filter: blur(10px);
+        }
+
+        .countdown-content {
+            text-align: center;
+        }
+
+        .countdown-number {
+            font-size: 20vw;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 0 0 50px rgba(255, 215, 0, 0.8),
+                         0 0 100px rgba(255, 165, 0, 0.5);
+            animation: countdown-pop 0.5s ease-out;
+        }
+
+        .countdown-subtext {
+            font-size: 2em;
+            color: rgba(255, 255, 255, 0.8);
+            margin-top: 20px;
+        }
+
+        @keyframes countdown-pop {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.2);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
         /* Hidden video element for camera feed */
         #video {
             display: none;
@@ -609,6 +691,17 @@
         </div>
 
         <button id="reset-btn" class="reset-button">Light Again</button>
+        
+        <!-- Ready to Blow button - only visible to birthday person -->
+        <button id="ready-btn" class="ready-button" style="display: none;">🎂 Ready to Blow!</button>
+    </div>
+
+    <!-- Countdown Overlay - shows on all screens during countdown -->
+    <div id="countdown-overlay" class="countdown-overlay" style="display: none;">
+        <div class="countdown-content">
+            <div id="countdown-number" class="countdown-number">3</div>
+            <div id="countdown-text" class="countdown-subtext">Get ready...</div>
+        </div>
     </div>
 
     <!-- Hidden video element for camera feed -->
@@ -1044,6 +1137,7 @@
                 this.audioBlowDetected = false;
                 this.blowConfidence = 0;
                 this.audioConfidence = 0;
+                this.isBlowDetectionActive = false; // Only true during countdown window
 
                 // Configuration
                 this.BLOW_THRESHOLD = 0.4;
@@ -1073,7 +1167,7 @@
                     await this.initCamera();
                     await this.initFaceMesh();
                     await this.initAudio();
-                    this.statusText.textContent = 'Ready! Waiting for microphone from video chat...';
+                    this.statusText.textContent = 'Camera ready! Waiting for video chat to connect...';
                 } catch (error) {
                     console.error('Initialization error:', error);
                     this.statusText.textContent = 'Error: ' + error.message;
@@ -1125,98 +1219,111 @@
 
             async initAudio() {
                 try {
-                    // Wait for LiveKit to provide the audio track
-                    // This prevents conflict between MediaPipe and LiveKit
-                    console.log('⏳ Waiting for LiveKit audio track...');
+                    // IMPORTANT: We do NOT create our own getUserMedia request here!
+                    // Instead, we wait for LiveKit to provide the audio track.
+                    // This prevents resource locking and conflicts.
+                    //
+                    // Audio will be initialized via initializeAudioFromClonedTrack()
+                    // which uses a CLONED track - this ensures:
+                    // 1. Original track continues broadcasting to other participants
+                    // 2. Cloned track is used only for blow detection analysis
+                    
+                    console.log('⏳ Waiting for LiveKit audio track (will use cloned track for analysis)...');
 
-                    // Store reference for later initialization
                     this.audioInitPending = true;
+                    this.clonedAudioTrack = null;
 
-                    // Note: Audio will be initialized by LiveKit via window.initBlowDetectionAudio()
                 } catch (error) {
                     console.warn('Audio initialization error:', error);
                     this.audioIndicator.textContent = 'Audio: ⚠️ (not available)';
                 }
             }
+            
+            // Cleanup audio resources when leaving the room
+            cleanupAudio() {
+                console.log('🧹 Cleaning up audio resources...');
+                
+                // Stop the cloned audio track
+                if (this.clonedAudioTrack) {
+                    this.clonedAudioTrack.stop();
+                    this.clonedAudioTrack = null;
+                    console.log('✅ Cloned audio track stopped');
+                }
+                
+                // Close the audio context
+                if (this.audioContext && this.audioContext.state !== 'closed') {
+                    this.audioContext.close();
+                    this.audioContext = null;
+                    console.log('✅ AudioContext closed');
+                }
+                
+                this.analyser = null;
+                this.microphone = null;
+                this.audioInitPending = true;
+            }
 
-            // Called by LiveKit after audio track is available
-            initializeAudioFromLiveKit(audioTrack) {
+            // Initialize audio analysis from a CLONED MediaStreamTrack
+            // IMPORTANT: This uses a cloned track so it does NOT affect LiveKit's broadcast
+            // The original track continues to send audio to other participants
+            initializeAudioFromClonedTrack(clonedMediaStreamTrack) {
                 try {
-                    console.log('🎤 Initializing blow detection with LiveKit audio track');
+                    console.log('🎤 Initializing blow detection with cloned MediaStreamTrack');
 
-                    // Create AudioContext and connect to LiveKit's audio track
+                    // Create AudioContext and connect to the CLONED track
                     this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
                     this.analyser = this.audioContext.createAnalyser();
 
-                    // Get the MediaStream from LiveKit's audio track
-                    const mediaStream = new MediaStream([audioTrack.mediaStreamTrack]);
-                    this.microphone = this.audioContext.createMediaStreamSource(mediaStream);
+                    // Create MediaStream from the CLONED track
+                    const clonedStream = new MediaStream([clonedMediaStreamTrack]);
+                    this.microphone = this.audioContext.createMediaStreamSource(clonedStream);
+
+                    // Store reference to cloned track so we can clean up later
+                    this.clonedAudioTrack = clonedMediaStreamTrack;
 
                     // Increase FFT size for better frequency resolution
-                    this.analyser.fftSize = 4096; // Higher resolution for frequency analysis
+                    this.analyser.fftSize = 4096;
                     this.microphone.connect(this.analyser);
 
                     const bufferLength = this.analyser.frequencyBinCount;
                     this.dataArray = new Uint8Array(bufferLength);
-                    this.frequencyData = new Uint8Array(bufferLength); // For frequency analysis
+                    this.frequencyData = new Uint8Array(bufferLength);
 
                     this.audioInitPending = false;
                     this.analyzeAudio();
 
-                    console.log('✅ Blow detection audio initialized');
-                    this.statusText.textContent = 'Ready! Blow toward the camera to extinguish the flame.';
+                    console.log('✅ Blow detection audio initialized with cloned track');
+                    this.statusText.textContent = 'All set! Click "Ready to Blow" when you\'re ready.';
                 } catch (error) {
                     console.warn('Microphone access error:', error);
                     this.audioIndicator.textContent = 'Audio: ⚠️ (not available)';
                 }
             }
 
+            // Legacy method - kept for backwards compatibility but should not be used
+            // as it doesn't clone the track and can interfere with LiveKit
+            initializeAudioFromLiveKit(audioTrack) {
+                console.warn('⚠️ Using legacy initializeAudioFromLiveKit - consider using cloned track method');
+                // Clone the track to prevent interference
+                const clonedTrack = audioTrack.mediaStreamTrack.clone();
+                this.initializeAudioFromClonedTrack(clonedTrack);
+            }
+
             analyzeAudio() {
+                // Check if we have audio analyser ready
                 if (!this.analyser || !this.isLit || this.audioInitPending) {
                     setTimeout(() => this.analyzeAudio(), 100);
                     return;
                 }
 
-                // Get frequency data for frequency analysis
+                // Get frequency data
                 this.analyser.getByteFrequencyData(this.frequencyData);
-
-                // Calculate energy in different frequency bands
-                const sampleRate = this.audioContext.sampleRate;
-                const fftSize = this.analyser.fftSize;
-                const binWidth = sampleRate / fftSize;
-
-                // Frequency ranges:
-                // Blowing: 100-500 Hz (low rumbling noise)
-                // Talking: 300-3000 Hz (voice with harmonics)
-                const lowFreqStart = Math.floor(100 / binWidth);
-                const lowFreqEnd = Math.floor(500 / binWidth);
-                const midFreqStart = Math.floor(300 / binWidth);
-                const midFreqEnd = Math.floor(1500 / binWidth);
-                const highFreqStart = Math.floor(1500 / binWidth);
-                const highFreqEnd = Math.floor(3000 / binWidth);
-
-                // Calculate energy in each band
-                let lowEnergy = 0;
-                let midEnergy = 0;
-                let highEnergy = 0;
-
-                for (let i = lowFreqStart; i < lowFreqEnd; i++) {
-                    lowEnergy += this.frequencyData[i];
-                }
-                for (let i = midFreqStart; i < midFreqEnd; i++) {
-                    midEnergy += this.frequencyData[i];
-                }
-                for (let i = highFreqStart; i < highFreqEnd; i++) {
-                    highEnergy += this.frequencyData[i];
-                }
-
-                // Normalize by number of bins
-                lowEnergy /= (lowFreqEnd - lowFreqStart);
-                midEnergy /= (midFreqEnd - midFreqStart);
-                highEnergy /= (highFreqEnd - highFreqStart);
-
-                // Get overall volume (RMS) for threshold
+                
+                // Get time domain data
                 this.analyser.getByteTimeDomainData(this.dataArray);
+
+                // ============================================
+                // 1. Calculate RMS (overall volume)
+                // ============================================
                 let sum = 0;
                 for (let i = 0; i < this.dataArray.length; i++) {
                     const normalized = (this.dataArray[i] - 128) / 128;
@@ -1224,37 +1331,124 @@
                 }
                 const rms = Math.sqrt(sum / this.dataArray.length);
 
-                // Blowing detection logic:
-                // 1. Must have sufficient volume
-                // 2. Low frequency energy should be high (rumbling sound)
-                // 3. Low-to-mid ratio should be high (more low than voice frequencies)
-                // 4. Mid-to-high ratio should be high (less harmonics than speech)
-
-                const hasVolume = rms > this.AUDIO_THRESHOLD;
-                const lowToMidRatio = midEnergy > 0 ? lowEnergy / midEnergy : 0;
-                const isLowFreqDominant = lowEnergy > 20 && lowToMidRatio > 0.7; // More low freq than mid
-                const isNotSpeech = highEnergy < 30; // Speech has more high frequency content
-
-                const isBlowing = hasVolume && isLowFreqDominant && isNotSpeech;
-
-                if (isBlowing) {
-                    this.audioBlowDetected = true;
-                    this.audioConfidence++;
-                    this.audioIndicator.classList.add('active');
-                    this.audioIndicator.textContent = `Audio: ✓ Blowing (L:${Math.round(lowEnergy)} M:${Math.round(midEnergy)})`;
-                } else {
-                    this.audioBlowDetected = false;
-                    this.audioConfidence = Math.max(0, this.audioConfidence - 1);
-                    this.audioIndicator.classList.remove('active');
-
-                    // Show why it's not detecting (for debugging)
-                    if (!hasVolume) {
-                        this.audioIndicator.textContent = 'Audio: ❌ (too quiet)';
-                    } else if (!isLowFreqDominant) {
-                        this.audioIndicator.textContent = 'Audio: ❌ (speech detected)';
-                    } else {
-                        this.audioIndicator.textContent = 'Audio: ❌';
+                // ============================================
+                // 2. Calculate Zero-Crossing Rate (ZCR)
+                // Speech has HIGH ZCR (rapid oscillations, harmonics)
+                // Blowing has LOW ZCR (smooth turbulent noise)
+                // ============================================
+                let zeroCrossings = 0;
+                for (let i = 1; i < this.dataArray.length; i++) {
+                    const prev = this.dataArray[i - 1] - 128;
+                    const curr = this.dataArray[i] - 128;
+                    if ((prev >= 0 && curr < 0) || (prev < 0 && curr >= 0)) {
+                        zeroCrossings++;
                     }
+                }
+                const zcr = zeroCrossings / this.dataArray.length;
+
+                // ============================================
+                // 3. Calculate Spectral Flatness (Wiener Entropy)
+                // Measures how noise-like vs tonal the sound is
+                // Blowing = HIGH flatness (noise, flat spectrum)
+                // Speech = LOW flatness (tonal, harmonic peaks)
+                // ============================================
+                let geometricMean = 0;
+                let arithmeticMean = 0;
+                let validBins = 0;
+                
+                // Only look at frequencies 50-2000 Hz for flatness
+                const sampleRate = this.audioContext ? this.audioContext.sampleRate : 44100;
+                const fftSize = this.analyser.fftSize || 4096;
+                const binWidth = sampleRate / fftSize;
+                const startBin = Math.floor(50 / binWidth);
+                const endBin = Math.min(Math.floor(2000 / binWidth), this.frequencyData.length);
+                
+                for (let i = startBin; i < endBin; i++) {
+                    const value = this.frequencyData[i] + 1; // Add 1 to avoid log(0)
+                    geometricMean += Math.log(value);
+                    arithmeticMean += value;
+                    validBins++;
+                }
+                
+                if (validBins > 0) {
+                    geometricMean = Math.exp(geometricMean / validBins);
+                    arithmeticMean = arithmeticMean / validBins;
+                }
+                
+                // Spectral flatness: ratio of geometric to arithmetic mean (0 to 1)
+                // 1 = perfectly flat (white noise), 0 = tonal (pure sine)
+                const spectralFlatness = arithmeticMean > 0 ? geometricMean / arithmeticMean : 0;
+
+                // ============================================
+                // 4. Calculate energy in frequency bands
+                // ============================================
+                const veryLowEnd = Math.floor(200 / binWidth);
+                const midStart = Math.floor(300 / binWidth);
+                const midEnd = Math.floor(3000 / binWidth);
+                
+                let veryLowEnergy = 0;
+                let midEnergy = 0;
+                
+                for (let i = 0; i < veryLowEnd && i < this.frequencyData.length; i++) {
+                    veryLowEnergy += this.frequencyData[i];
+                }
+                for (let i = midStart; i < midEnd && i < this.frequencyData.length; i++) {
+                    midEnergy += this.frequencyData[i];
+                }
+                
+                veryLowEnergy /= Math.max(1, veryLowEnd);
+                midEnergy /= Math.max(1, midEnd - midStart);
+
+                // ============================================
+                // BLOW DETECTION LOGIC
+                // ============================================
+                // Blowing characteristics:
+                // - High spectral flatness (> 0.3) - noise-like
+                // - Low zero-crossing rate (< 0.15) - smooth turbulence
+                // - Strong low frequency (< 200 Hz)
+                // - Good volume
+                //
+                // Speech characteristics:
+                // - Low spectral flatness (< 0.2) - harmonic/tonal
+                // - High zero-crossing rate (> 0.2) - rapid oscillations
+                // - Energy spread across 300-3000 Hz
+                
+                const hasVolume = rms > 0.05;
+                const isNoisy = spectralFlatness > 0.35;        // Blowing is noise-like
+                const hasLowZCR = zcr < 0.12;                   // Blowing has smooth waves
+                const hasLowFreqPower = veryLowEnergy > 30;     // Blowing has low freq energy
+                const notTooMuchMid = veryLowEnergy > midEnergy * 0.5; // More low than mid
+                
+                // STRICT: ALL conditions must be met
+                const isBlowing = hasVolume && isNoisy && hasLowZCR && hasLowFreqPower && notTooMuchMid;
+                
+                // Debug values
+                const debugStr = `SF:${spectralFlatness.toFixed(2)} ZCR:${zcr.toFixed(2)}`;
+
+                // Only update detection state if blow detection is active
+                if (this.isBlowDetectionActive) {
+                    if (isBlowing) {
+                        this.audioBlowDetected = true;
+                        this.audioConfidence++;
+                        this.audioIndicator.classList.add('active');
+                        this.audioIndicator.textContent = `Audio: ✓ BLOW! ${debugStr}`;
+                    } else {
+                        this.audioBlowDetected = false;
+                        this.audioConfidence = Math.max(0, this.audioConfidence - 1);
+                        this.audioIndicator.classList.remove('active');
+
+                        if (rms > 0.02) {
+                            this.audioIndicator.textContent = `Audio: 🎤 ${debugStr}`;
+                        } else {
+                            this.audioIndicator.textContent = 'Audio: ❌ (quiet)';
+                        }
+                    }
+                } else {
+                    // Detection paused - show waiting state
+                    this.audioBlowDetected = false;
+                    this.audioConfidence = 0;
+                    this.audioIndicator.classList.remove('active');
+                    this.audioIndicator.textContent = 'Audio: ⏸️ (waiting)';
                 }
 
                 this.checkExtinguish();
@@ -1272,16 +1466,25 @@
                     const landmarks = results.multiFaceLandmarks[0];
                     const isBlowing = this.detectBlowing(landmarks);
 
-                    if (isBlowing) {
-                        this.blowingDetected = true;
-                        this.blowConfidence++;
-                        this.blowIndicator.classList.add('active');
-                        this.blowIndicator.textContent = 'Blowing: ✓ (' + this.blowConfidence + ')';
+                    // Only update detection state if blow detection is active
+                    if (this.isBlowDetectionActive) {
+                        if (isBlowing) {
+                            this.blowingDetected = true;
+                            this.blowConfidence++;
+                            this.blowIndicator.classList.add('active');
+                            this.blowIndicator.textContent = 'Blowing: ✓ (' + this.blowConfidence + ')';
+                        } else {
+                            this.blowingDetected = false;
+                            this.blowConfidence = Math.max(0, this.blowConfidence - 1);
+                            this.blowIndicator.classList.remove('active');
+                            this.blowIndicator.textContent = 'Blowing: ❌';
+                        }
                     } else {
+                        // Detection paused - show waiting state
                         this.blowingDetected = false;
-                        this.blowConfidence = Math.max(0, this.blowConfidence - 1);
+                        this.blowConfidence = 0;
                         this.blowIndicator.classList.remove('active');
-                        this.blowIndicator.textContent = 'Blowing: ❌';
+                        this.blowIndicator.textContent = 'Blowing: ⏸️ (waiting)';
                     }
 
                     this.checkExtinguish();
@@ -1319,14 +1522,35 @@
             checkExtinguish() {
                 if (!this.isLit) return;
 
+                // CRITICAL: Only check for blowing when detection is active (after countdown)
+                if (!this.isBlowDetectionActive) {
+                    return;
+                }
+
                 // In multiplayer mode, only birthday person can blow
                 if (window.roomData && window.roomData.birthdayPerson !== window.mySocketId) {
                     return;
                 }
 
-                const shouldExtinguish =
-                    (this.blowConfidence > this.CONFIDENCE_THRESHOLD) ||
-                    (this.blowConfidence > 5 && this.audioConfidence > 5);
+                // Now that we have countdown, we can be more lenient with detection
+                // since we know the person is actively trying to blow
+                
+                // Visual detection (pursed lips)
+                const hasVisualBlowGesture = this.blowConfidence > 5;
+                
+                // Audio confirmation
+                const hasAudioConfirmation = this.audioConfidence > 3;
+                
+                // Option 1: Strong visual detection alone
+                const strongVisual = this.blowConfidence > this.CONFIDENCE_THRESHOLD;
+                
+                // Option 2: Visual + Audio together (faster)
+                const visualPlusAudio = hasVisualBlowGesture && hasAudioConfirmation;
+                
+                // Option 3: Strong audio alone (since we're in active blow window)
+                const strongAudio = this.audioConfidence > 8;
+
+                const shouldExtinguish = strongVisual || visualPlusAudio || strongAudio;
 
                 if (shouldExtinguish) {
                     this.extinguish();
@@ -1337,6 +1561,8 @@
                 if (!this.isLit) return;
 
                 this.isLit = false;
+                this.isBlowDetectionActive = false; // Disable detection after success
+                
                 // IMPORTANT: Call window.extinguishFlame so multiplayer override can intercept
                 window.extinguishFlame();
                 this.statusText.textContent = '🎉 You blew out the candle!';
@@ -1651,9 +1877,157 @@
                 }
             });
 
+            // ============================================
+            // COUNTDOWN EVENTS
+            // ============================================
+            
+            socket.on('countdown-start', () => {
+                console.log('⏱️ ========== COUNTDOWN STARTING! ==========');
+                const overlay = document.getElementById('countdown-overlay');
+                const readyBtn = document.getElementById('ready-btn');
+                
+                if (overlay) {
+                    overlay.style.display = 'flex';
+                    console.log('✅ Overlay shown');
+                } else {
+                    console.error('❌ Overlay element not found!');
+                }
+                
+                if (readyBtn) {
+                    readyBtn.style.display = 'none';
+                    readyBtn.disabled = false;
+                    readyBtn.textContent = '🎂 Ready to Blow!';
+                }
+                
+                // Disable blow detection until countdown ends
+                if (window.candleSystem) {
+                    window.candleSystem.isBlowDetectionActive = false;
+                }
+            });
+
+            socket.on('countdown-tick', ({ number, text }) => {
+                console.log('⏱️ Countdown:', number, text);
+                const countdownNumber = document.getElementById('countdown-number');
+                const countdownText = document.getElementById('countdown-subtext');
+                
+                if (text) {
+                    countdownNumber.textContent = text;
+                    countdownNumber.style.color = '#FF6B6B';
+                    countdownText.textContent = 'NOW!';
+                } else {
+                    countdownNumber.textContent = number;
+                    countdownNumber.style.color = '#FFD700';
+                    countdownText.textContent = number === 3 ? 'Get ready...' : 
+                                                number === 2 ? 'Take a breath...' : 
+                                                'Almost there...';
+                }
+                
+                // Re-trigger animation
+                countdownNumber.style.animation = 'none';
+                countdownNumber.offsetHeight; // Trigger reflow
+                countdownNumber.style.animation = 'countdown-pop 0.5s ease-out';
+            });
+
+            socket.on('countdown-end', () => {
+                console.log('⏱️ Countdown ended - BLOW DETECTION ACTIVE!');
+                const overlay = document.getElementById('countdown-overlay');
+                
+                // Hide overlay after a brief moment
+                setTimeout(() => {
+                    overlay.style.display = 'none';
+                }, 500);
+                
+                // ENABLE blow detection NOW
+                if (window.candleSystem) {
+                    window.candleSystem.isBlowDetectionActive = true;
+                    window.candleSystem.blowConfidence = 0;
+                    window.candleSystem.audioConfidence = 0;
+                    console.log('💨 Blow detection is now ACTIVE!');
+                    
+                    // Auto-disable after 15 seconds if candle not blown
+                    setTimeout(() => {
+                        if (window.candleSystem && window.candleSystem.isLit) {
+                            window.candleSystem.isBlowDetectionActive = false;
+                            console.log('⏰ Blow detection window expired');
+                            // Show ready button again if still birthday person
+                            updateInstructions();
+                        }
+                    }, 15000);
+                }
+            });
+
             // Override is already set up at the top of this script block
             console.log('✅ initMultiplayer complete - socket ready');
         }
+        
+        // Set up Ready button click handler (outside initMultiplayer so it always works)
+        document.addEventListener('DOMContentLoaded', () => {
+            const readyBtn = document.getElementById('ready-btn');
+            if (readyBtn) {
+                readyBtn.addEventListener('click', function() {
+                    console.log('🎂 Ready button clicked!');
+                    console.log('   roomData:', roomData);
+                    console.log('   mySocketId:', mySocketId);
+                    console.log('   birthdayPerson:', roomData?.birthdayPerson);
+                    console.log('   candleBlown:', roomData?.candleBlown);
+                    console.log('   socket connected:', socket?.connected);
+                    
+                    if (!roomData) {
+                        alert('Not connected to room yet. Please wait.');
+                        return;
+                    }
+                    if (!socket || !socket.connected) {
+                        alert('Not connected to server. Please refresh.');
+                        return;
+                    }
+                    if (roomData.birthdayPerson !== mySocketId) {
+                        alert('You are not the birthday person!');
+                        return;
+                    }
+                    if (roomData.candleBlown) {
+                        alert('Candle already blown!');
+                        return;
+                    }
+                    
+                    // Visual feedback - disable button
+                    readyBtn.disabled = true;
+                    readyBtn.textContent = '⏳ Starting...';
+                    
+                    console.log('✅ Emitting ready-to-blow event to room:', roomData.id);
+                    socket.emit('ready-to-blow', { roomId: roomData.id });
+                    
+                    // Re-enable after a timeout in case something fails
+                    setTimeout(() => {
+                        if (readyBtn.disabled) {
+                            readyBtn.disabled = false;
+                            readyBtn.textContent = '🎂 Ready to Blow!';
+                        }
+                    }, 5000);
+                });
+                console.log('✅ Ready button click handler registered');
+            } else {
+                console.error('❌ Ready button not found!');
+            }
+        });
+        
+        // Debug: Listen for any socket errors
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                if (socket) {
+                    socket.on('error', (data) => {
+                        console.error('🔴 Socket error:', data);
+                        alert('Server error: ' + (data.message || 'Unknown error'));
+                        
+                        // Re-enable ready button
+                        const readyBtn = document.getElementById('ready-btn');
+                        if (readyBtn) {
+                            readyBtn.disabled = false;
+                            readyBtn.textContent = '🎂 Ready to Blow!';
+                        }
+                    });
+                }
+            }, 2000);
+        });
 
         function updateParticipantsList() {
             if (!roomData) return;
@@ -1712,16 +2086,29 @@
             if (!roomData) return;
 
             const instructionsEl = document.getElementById('instructions');
+            const readyBtn = document.getElementById('ready-btn');
 
             if (!roomData.birthdayPerson) {
                 instructionsEl.textContent = 'Waiting for host to choose the birthday person...';
+                readyBtn.style.display = 'none';
             } else if (roomData.birthdayPerson === mySocketId) {
-                instructionsEl.textContent = 'You are the birthday person! Blow out the candle!';
-                instructionsEl.style.color = '#ffd700';
+                // I am the birthday person
+                if (roomData.candleBlown) {
+                    instructionsEl.textContent = '🎉 You blew out the candle!';
+                    readyBtn.style.display = 'none';
+                } else {
+                    instructionsEl.textContent = 'You are the birthday person! Click the button when ready to blow!';
+                    instructionsEl.style.color = '#ffd700';
+                    readyBtn.style.display = 'block';
+                }
             } else {
+                // I am NOT the birthday person
                 const birthdayUser = roomData.users.find(u => u.socketId === roomData.birthdayPerson);
-                instructionsEl.textContent = `${birthdayUser.name} is the birthday person. Watch the celebration!`;
+                if (birthdayUser) {
+                    instructionsEl.textContent = `${birthdayUser.name} is the birthday person. Watch the celebration!`;
+                }
                 instructionsEl.style.color = '#aaa';
+                readyBtn.style.display = 'none';
             }
         }
 
@@ -1748,6 +2135,11 @@
 
         function leaveRoom() {
             if (confirm('Are you sure you want to leave the room?')) {
+                // Clean up blow detection audio (stop cloned track, close AudioContext)
+                if (window.candleSystem && window.candleSystem.cleanupAudio) {
+                    window.candleSystem.cleanupAudio();
+                }
+                
                 // Disconnect from LiveKit if connected
                 if (window.videoManager) {
                     window.videoManager.disconnect();
@@ -1828,11 +2220,15 @@
                     await this.room.connect(url, token);
                     console.log('✅ Connected to LiveKit room');
 
-                    // Publish local tracks (camera + microphone)
+                    // Publish local tracks
+                    // First enable camera and microphone with default settings
                     await this.room.localParticipant.enableCameraAndMicrophone();
                     console.log('✅ Camera and microphone enabled');
 
                     this.isConnected = true;
+                    
+                    // Store reference for cleanup
+                    window.videoManager = this;
                 } catch (error) {
                     console.error('❌ Failed to connect to LiveKit:', error);
                     alert('Failed to connect to video chat. Please check camera/mic permissions.');
@@ -1871,6 +2267,15 @@
                     const videoElement = track.attach();
                     this.createParticipantElement(participant.identity, participant.name, videoElement);
                 }
+                
+                // IMPORTANT: Attach audio tracks so we can hear other participants!
+                if (track.kind === 'audio') {
+                    // Attach the audio track - this creates an audio element and plays it
+                    const audioElement = track.attach();
+                    audioElement.id = `audio-${participant.identity}`;
+                    document.body.appendChild(audioElement);
+                    console.log('🔊 Audio attached for participant:', participant.name);
+                }
             }
 
             handleTrackUnsubscribed(track, publication, participant) {
@@ -1879,6 +2284,16 @@
                 if (track.kind === 'video') {
                     track.detach();
                     this.removeParticipantElement(participant.identity);
+                }
+                
+                // Remove audio element when participant leaves
+                if (track.kind === 'audio') {
+                    track.detach();
+                    const audioElement = document.getElementById(`audio-${participant.identity}`);
+                    if (audioElement) {
+                        audioElement.remove();
+                    }
+                    console.log('🔇 Audio removed for participant:', participant.name);
                 }
             }
 
@@ -1896,14 +2311,33 @@
                     console.log('✅ Local video added');
                 }
 
-                // Share audio track with blow detection system
+                // Share audio track with blow detection system using CLONED track
+                // IMPORTANT: We clone AFTER the track is published to not interfere with broadcast
                 if (publication.kind === 'audio' && publication.track) {
-                    console.log('🎤 Sharing audio track with blow detection');
-                    if (window.candleSystem && window.candleSystem.initializeAudioFromLiveKit) {
-                        window.candleSystem.initializeAudioFromLiveKit(publication.track);
+                    console.log('🎤 Audio track published successfully for broadcast');
+                    
+                    // Small delay to ensure the track is fully established for broadcast first
+                    setTimeout(() => {
+                        this.initBlowDetectionWithClonedTrack(publication.track);
+                    }, 500);
+                }
+            }
+            
+            // Clone the track for blow detection - does NOT affect the original broadcast track
+            initBlowDetectionWithClonedTrack(audioTrack) {
+                try {
+                    // CRITICAL: Clone the MediaStreamTrack to prevent interference
+                    // The original track continues to broadcast to other participants
+                    const clonedMediaStreamTrack = audioTrack.mediaStreamTrack.clone();
+                    console.log('🔄 Cloned audio track for blow detection (original still broadcasting)');
+                    
+                    if (window.candleSystem && window.candleSystem.initializeAudioFromClonedTrack) {
+                        window.candleSystem.initializeAudioFromClonedTrack(clonedMediaStreamTrack);
                     } else {
                         console.warn('⚠️ Candle system not ready for audio initialization');
                     }
+                } catch (error) {
+                    console.error('❌ Error cloning audio track:', error);
                 }
             }
 
@@ -1959,11 +2393,20 @@
                 if (!this.room) return;
 
                 this.isMicEnabled = !this.isMicEnabled;
+                
+                // IMPORTANT: We use setMicrophoneEnabled to mute for others in the room,
+                // but the CLONED track used for blow detection remains active.
+                // This means you can still blow out the candle even when muted!
+                // The cloned track approach ensures blow detection is independent from broadcast.
                 await this.room.localParticipant.setMicrophoneEnabled(this.isMicEnabled);
 
                 this.micBtn.classList.toggle('muted', !this.isMicEnabled);
                 this.micBtn.textContent = this.isMicEnabled ? '🎤' : '🔇';
-                console.log('🎤 Microphone:', this.isMicEnabled ? 'ON' : 'OFF');
+                
+                // Note: Blow detection continues to work via the cloned track
+                // even when microphone is muted for broadcast
+                console.log('🎤 Microphone (broadcast):', this.isMicEnabled ? 'ON' : 'OFF');
+                console.log('💨 Blow detection: Still active (uses cloned track)');
             }
 
             async toggleCamera() {

@@ -1,6 +1,7 @@
 // Multiplayer Birthday Cake Server
 const express = require('express');
 const http = require('http');
+const path = require('path');
 const { Server } = require('socket.io');
 const cors = require('cors');
 const RoomManager = require('./roomManager');
@@ -28,6 +29,9 @@ const livekitManager = new LiveKitManager(
 // Middleware
 app.use(cors());
 app.use(express.json());
+
+// Serve static files from parent directory (where lobby.html, room.html, etc. are)
+app.use(express.static(path.join(__dirname, '..')));
 
 // Health check endpoint
 app.get('/health', (req, res) => {
@@ -130,6 +134,63 @@ io.on('connection', (socket) => {
     } else {
       socket.emit('error', { message: result.error });
     }
+  });
+
+  // Event: Ready to Blow (starts countdown on all screens)
+  socket.on('ready-to-blow', ({ roomId }) => {
+    console.log(`[Event] ready-to-blow received from ${socket.id} for room ${roomId}`);
+    
+    const room = roomManager.getRoom(roomId);
+    
+    if (!room) {
+      console.log(`[Error] Room ${roomId} not found`);
+      socket.emit('error', { message: 'Room not found' });
+      return;
+    }
+    
+    console.log(`[Debug] Room birthdayPerson: ${room.birthdayPerson}, socket.id: ${socket.id}`);
+    
+    // Only birthday person can trigger countdown
+    if (room.birthdayPerson !== socket.id) {
+      console.log(`[Error] Not birthday person. Expected ${room.birthdayPerson}, got ${socket.id}`);
+      socket.emit('error', { message: 'Only birthday person can start countdown' });
+      return;
+    }
+
+    // Don't allow if candle already blown
+    if (room.candleBlown) {
+      console.log(`[Error] Candle already blown`);
+      socket.emit('error', { message: 'Candle already blown' });
+      return;
+    }
+
+    console.log(`[Event] ready-to-blow: Starting countdown in ${roomId}`);
+
+    // Broadcast countdown start to ALL users in room
+    io.to(roomId).emit('countdown-start');
+    console.log(`[Broadcast] countdown-start sent to room ${roomId}`);
+
+    // Send countdown ticks: 3, 2, 1, BLOW!
+    setTimeout(() => {
+      io.to(roomId).emit('countdown-tick', { number: 3 });
+      console.log(`[Broadcast] countdown-tick: 3`);
+    }, 0);
+    setTimeout(() => {
+      io.to(roomId).emit('countdown-tick', { number: 2 });
+      console.log(`[Broadcast] countdown-tick: 2`);
+    }, 1000);
+    setTimeout(() => {
+      io.to(roomId).emit('countdown-tick', { number: 1 });
+      console.log(`[Broadcast] countdown-tick: 1`);
+    }, 2000);
+    setTimeout(() => {
+      io.to(roomId).emit('countdown-tick', { number: 0, text: 'BLOW!' });
+      console.log(`[Broadcast] countdown-tick: BLOW!`);
+    }, 3000);
+    setTimeout(() => {
+      io.to(roomId).emit('countdown-end');
+      console.log(`[Broadcast] countdown-end`);
+    }, 3500);
   });
 
   // Event: Blow Candle
