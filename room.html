@@ -1139,10 +1139,18 @@
                 this.audioConfidence = 0;
                 this.isBlowDetectionActive = false; // Only true during countdown window
 
-                // Configuration
+                // Quick blow detection - track volume history for spike detection
+                this.volumeHistory = [];
+                this.lastVolume = 0;
+                this.peakDetected = false;
+                this.quickBlowDetected = false;
+
+                // Configuration - TUNED FOR QUICK BLOWS
                 this.BLOW_THRESHOLD = 0.4;
-                this.CONFIDENCE_THRESHOLD = 15;
-                this.AUDIO_THRESHOLD = 0.02;
+                this.CONFIDENCE_THRESHOLD = 8;      // Lowered from 15 - faster trigger
+                this.AUDIO_THRESHOLD = 0.03;        // Slightly higher to avoid noise
+                this.QUICK_BLOW_SPIKE = 0.15;       // Volume spike threshold for instant detection
+                this.VOLUME_HISTORY_SIZE = 5;       // Frames to track for baseline
 
                 // MediaPipe Face Mesh
                 this.faceMesh = null;
@@ -1400,41 +1408,68 @@
                 midEnergy /= Math.max(1, midEnd - midStart);
 
                 // ============================================
-                // BLOW DETECTION LOGIC
+                // QUICK BLOW SPIKE DETECTION
                 // ============================================
-                // Blowing characteristics:
-                // - High spectral flatness (> 0.3) - noise-like
-                // - Low zero-crossing rate (< 0.15) - smooth turbulence
-                // - Strong low frequency (< 200 Hz)
-                // - Good volume
-                //
-                // Speech characteristics:
-                // - Low spectral flatness (< 0.2) - harmonic/tonal
-                // - High zero-crossing rate (> 0.2) - rapid oscillations
-                // - Energy spread across 300-3000 Hz
+                // Track volume history to detect sudden spikes (quick blows)
+                this.volumeHistory.push(rms);
+                if (this.volumeHistory.length > this.VOLUME_HISTORY_SIZE) {
+                    this.volumeHistory.shift();
+                }
+                
+                // Calculate baseline (average of recent volumes)
+                const baseline = this.volumeHistory.length > 2 
+                    ? this.volumeHistory.slice(0, -1).reduce((a, b) => a + b, 0) / (this.volumeHistory.length - 1)
+                    : 0;
+                
+                // Detect sudden spike (quick blow)
+                const volumeSpike = rms - baseline;
+                const isQuickBlow = volumeSpike > this.QUICK_BLOW_SPIKE && rms > 0.1;
+                
+                // Also check for sustained loud low-frequency sound
+                const hasStrongLowFreq = veryLowEnergy > 50 && rms > 0.08;
+
+                // ============================================
+                // BLOW DETECTION LOGIC (TUNED FOR QUICK BLOWS)
+                // ============================================
+                // Method 1: Quick blow - sudden volume spike with low frequency
+                // Method 2: Sustained blow - traditional detection
                 
                 const hasVolume = rms > 0.05;
-                const isNoisy = spectralFlatness > 0.35;        // Blowing is noise-like
-                const hasLowZCR = zcr < 0.12;                   // Blowing has smooth waves
-                const hasLowFreqPower = veryLowEnergy > 30;     // Blowing has low freq energy
-                const notTooMuchMid = veryLowEnergy > midEnergy * 0.5; // More low than mid
+                const isNoisy = spectralFlatness > 0.30;        // Slightly relaxed
+                const hasLowZCR = zcr < 0.15;                   // Slightly relaxed
+                const hasLowFreqPower = veryLowEnergy > 25;     // Slightly relaxed
+                const notTooMuchMid = veryLowEnergy > midEnergy * 0.4; // Slightly relaxed
                 
-                // STRICT: ALL conditions must be met
-                const isBlowing = hasVolume && isNoisy && hasLowZCR && hasLowFreqPower && notTooMuchMid;
+                // Traditional sustained blow detection
+                const isSustainedBlow = hasVolume && isNoisy && hasLowZCR && hasLowFreqPower && notTooMuchMid;
+                
+                // Quick blow detection - more lenient, relies on spike + low freq
+                const isQuickBlowDetected = isQuickBlow && (hasLowFreqPower || hasStrongLowFreq);
+                
+                // Combined: either quick blow OR sustained blow
+                const isBlowing = isQuickBlowDetected || isSustainedBlow;
                 
                 // Debug values
-                const debugStr = `SF:${spectralFlatness.toFixed(2)} ZCR:${zcr.toFixed(2)}`;
+                const debugStr = `V:${(rms*100).toFixed(0)} S:${(volumeSpike*100).toFixed(0)}`;
 
                 // Only update detection state if blow detection is active
                 if (this.isBlowDetectionActive) {
                     if (isBlowing) {
                         this.audioBlowDetected = true;
-                        this.audioConfidence++;
+                        // Quick blows get INSTANT high confidence boost
+                        if (isQuickBlowDetected) {
+                            this.audioConfidence += 5; // Instant boost for quick blow
+                            this.quickBlowDetected = true;
+                            this.audioIndicator.textContent = `Audio: 💨 QUICK BLOW! ${debugStr}`;
+                        } else {
+                            this.audioConfidence++;
+                            this.audioIndicator.textContent = `Audio: ✓ Blowing ${debugStr}`;
+                        }
                         this.audioIndicator.classList.add('active');
-                        this.audioIndicator.textContent = `Audio: ✓ BLOW! ${debugStr}`;
                     } else {
                         this.audioBlowDetected = false;
                         this.audioConfidence = Math.max(0, this.audioConfidence - 1);
+                        this.quickBlowDetected = false;
                         this.audioIndicator.classList.remove('active');
 
                         if (rms > 0.02) {
@@ -1532,23 +1567,34 @@
                     return;
                 }
 
-                // Now that we have countdown, we can be more lenient with detection
-                // since we know the person is actively trying to blow
+                // ============================================
+                // QUICK BLOW - INSTANT TRIGGER
+                // ============================================
+                // If we detected a quick blow spike, trigger IMMEDIATELY
+                // No need to wait for confidence buildup
+                if (this.quickBlowDetected && this.audioConfidence >= 5) {
+                    console.log('💨 QUICK BLOW DETECTED - Instant trigger!');
+                    this.extinguish();
+                    return;
+                }
+
+                // ============================================
+                // REGULAR DETECTION (for sustained blows)
+                // ============================================
+                // Visual detection (pursed lips) - lowered threshold
+                const hasVisualBlowGesture = this.blowConfidence > 3;
                 
-                // Visual detection (pursed lips)
-                const hasVisualBlowGesture = this.blowConfidence > 5;
-                
-                // Audio confirmation
-                const hasAudioConfirmation = this.audioConfidence > 3;
+                // Audio confirmation - lowered threshold
+                const hasAudioConfirmation = this.audioConfidence > 2;
                 
                 // Option 1: Strong visual detection alone
                 const strongVisual = this.blowConfidence > this.CONFIDENCE_THRESHOLD;
                 
-                // Option 2: Visual + Audio together (faster)
+                // Option 2: Visual + Audio together (faster) - MAIN PATH
                 const visualPlusAudio = hasVisualBlowGesture && hasAudioConfirmation;
                 
-                // Option 3: Strong audio alone (since we're in active blow window)
-                const strongAudio = this.audioConfidence > 8;
+                // Option 3: Strong audio alone (quick blows may not show pursed lips in time)
+                const strongAudio = this.audioConfidence > 6;
 
                 const shouldExtinguish = strongVisual || visualPlusAudio || strongAudio;
 
