@@ -30,7 +30,7 @@ const livekitManager = new LiveKitManager(
 app.use(cors());
 app.use(express.json());
 
-// Serve static files from parent directory (where lobby.html, room.html, etc. are)
+// Serve static files from parent directory (login.html, room.html, etc.)
 app.use(express.static(path.join(__dirname, '..')));
 
 // Health check endpoint

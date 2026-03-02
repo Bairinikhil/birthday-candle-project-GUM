@@ -2572,8 +2572,8 @@
             const action = sessionStorage.getItem('action'); // 'create' or 'join'
 
             if (!userName) {
-                showAlert('No user information found. Redirecting to lobby...', { icon: '⚠️', title: 'Missing Info' }).then(() => {
-                    window.location.href = 'lobby.html';
+                showAlert('No user information found. Redirecting to login...', { icon: '⚠️', title: 'Missing Info' }).then(() => {
+                    window.location.href = 'login.html';
                 });
                 return;
             }
@@ -2598,8 +2598,8 @@
                     console.log('Joining room:', roomId);
                     socket.emit('join-room', { roomId, userName });
                 } else {
-                    showAlert('No room information. Redirecting to lobby...', { icon: '⚠️', title: 'Missing Info' }).then(() => {
-                        window.location.href = 'lobby.html';
+                    showAlert('No room information. Redirecting to login...', { icon: '⚠️', title: 'Missing Info' }).then(() => {
+                        window.location.href = 'login.html';
                     });
                 }
             });
@@ -3131,7 +3131,7 @@
                     window.videoManager.disconnect();
                 }
 
-                window.location.href = 'lobby.html';
+                window.location.href = 'login.html';
             });
         }
 
