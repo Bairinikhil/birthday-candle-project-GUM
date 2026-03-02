@@ -922,6 +922,117 @@
                 font-size: 3em;
             }
         }
+
+        /* Custom Modal System */
+        .custom-modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 99999;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            pointer-events: all;
+        }
+
+        .custom-modal-overlay.visible {
+            opacity: 1;
+        }
+
+        .custom-modal {
+            background: linear-gradient(145deg, #1e1b3a 0%, #2a2550 50%, #1e1b3a 100%);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            border-radius: 20px;
+            padding: 32px 36px;
+            max-width: 420px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5),
+                        0 0 40px rgba(255, 215, 0, 0.08);
+            transform: scale(0.85) translateY(20px);
+            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .custom-modal-overlay.visible .custom-modal {
+            transform: scale(1) translateY(0);
+        }
+
+    
+        .custom-modal-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .custom-modal-message {
+            font-size: 0.95em;
+            color: rgba(255, 255, 255, 0.75);
+            line-height: 1.5;
+            margin-bottom: 24px;
+        }
+
+        .custom-modal-buttons {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        .custom-modal-btn {
+            padding: 10px 28px;
+            border: none;
+            border-radius: 12px;
+            font-size: 0.95em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            outline: none;
+        }
+
+        .custom-modal-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .custom-modal-btn:active {
+            transform: translateY(0);
+        }
+
+        .custom-modal-btn.primary {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        .custom-modal-btn.primary:hover {
+            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.6);
+        }
+
+        .custom-modal-btn.danger {
+            background: linear-gradient(135deg, #f44336 0%, #e91e63 100%);
+            color: #fff;
+            box-shadow: 0 4px 15px rgba(244, 67, 54, 0.4);
+        }
+
+        .custom-modal-btn.danger:hover {
+            box-shadow: 0 6px 20px rgba(244, 67, 54, 0.6);
+        }
+
+        .custom-modal-btn.secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .custom-modal-btn.secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+        }
     </style>
     <script type="importmap">
         {
@@ -2461,8 +2572,9 @@
             const action = sessionStorage.getItem('action'); // 'create' or 'join'
 
             if (!userName) {
-                alert('No user information found. Redirecting to lobby...');
-                window.location.href = 'lobby.html';
+                showAlert('No user information found. Redirecting to lobby...', { icon: '⚠️', title: 'Missing Info' }).then(() => {
+                    window.location.href = 'lobby.html';
+                });
                 return;
             }
 
@@ -2486,8 +2598,9 @@
                     console.log('Joining room:', roomId);
                     socket.emit('join-room', { roomId, userName });
                 } else {
-                    alert('No room information. Redirecting to lobby...');
-                    window.location.href = 'lobby.html';
+                    showAlert('No room information. Redirecting to lobby...', { icon: '⚠️', title: 'Missing Info' }).then(() => {
+                        window.location.href = 'lobby.html';
+                    });
                 }
             });
 
@@ -2719,13 +2832,13 @@
 
             socket.on('error', (data) => {
                 console.error('Socket error:', data);
-                alert('Error: ' + data.message);
+                showAlert('Error: ' + data.message, { icon: '❌', title: 'Error' });
             });
 
             socket.on('disconnect', () => {
                 console.log('Disconnected from server');
                 updateConnectionStatus(false);
-                alert('Disconnected from server. Please refresh to reconnect.');
+                showAlert('Disconnected from server. Please refresh to reconnect.', { icon: '🔌', title: 'Disconnected' });
             });
 
             // Handle LiveKit token response for video chat
@@ -2736,7 +2849,7 @@
                     await videoManager.connect(data.token, data.url);
                 } catch (error) {
                     console.error('❌ Error connecting to video:', error);
-                    alert('Failed to connect to video chat. Please check your camera/microphone permissions.');
+                    showAlert('Failed to connect to video chat. Please check your camera/microphone permissions.', { icon: '📹', title: 'Video Error' });
                 }
             });
 
@@ -2841,19 +2954,19 @@
                     console.log('   socket connected:', socket?.connected);
                     
                     if (!roomData) {
-                        alert('Not connected to room yet. Please wait.');
+                        showAlert('Not connected to room yet. Please wait.', { icon: '⏳', title: 'Hold On' });
                         return;
                     }
                     if (!socket || !socket.connected) {
-                        alert('Not connected to server. Please refresh.');
+                        showAlert('Not connected to server. Please refresh.', { icon: '🔌', title: 'Disconnected' });
                         return;
                     }
                     if (roomData.birthdayPerson !== mySocketId) {
-                        alert('You are not the birthday person!');
+                        showAlert('You are not the birthday person!', { icon: '🎂', title: 'Not Your Turn' });
                         return;
                     }
                     if (roomData.candleBlown) {
-                        alert('Candle already blown!');
+                        showAlert('Candle already blown!', { icon: '🕯️', title: 'Already Done' });
                         return;
                     }
                     
@@ -2884,7 +2997,7 @@
                 if (socket) {
                     socket.on('error', (data) => {
                         console.error('🔴 Socket error:', data);
-                        alert('Server error: ' + (data.message || 'Unknown error'));
+                        showAlert('Server error: ' + (data.message || 'Unknown error'), { icon: '❌', title: 'Server Error' });
                         
                         // Re-enable ready button
                         const readyBtn = document.getElementById('ready-btn');
@@ -3002,20 +3115,24 @@
         }
 
         function leaveRoom() {
-            if (confirm('Are you sure you want to leave the room?')) {
-                // Clean up blow detection audio (stop cloned track, close AudioContext)
+            showConfirm('Are you sure you want to leave the room?', {
+                icon: '🚪',
+                title: 'Leave Room',
+                confirmLabel: 'Leave',
+                cancelLabel: 'Stay'
+            }).then((confirmed) => {
+                if (!confirmed) return;
+
                 if (window.candleSystem && window.candleSystem.cleanupAudio) {
                     window.candleSystem.cleanupAudio();
                 }
                 
-                // Disconnect from LiveKit if connected
                 if (window.videoManager) {
                     window.videoManager.disconnect();
                 }
 
-                // Redirect to lobby
                 window.location.href = 'lobby.html';
-            }
+            });
         }
 
         function updateConnectionStatus(connected) {
@@ -3102,7 +3219,7 @@
                     window.videoManager = this;
                 } catch (error) {
                     console.error('❌ Failed to connect to LiveKit:', error);
-                    alert('Failed to connect to video chat. Please check camera/mic permissions.');
+                    showAlert('Failed to connect to video chat. Please check camera/mic permissions.', { icon: '📹', title: 'Video Error' });
                 }
             }
 
@@ -3385,6 +3502,67 @@
                 };
             }
         });
+    </script>
+
+    <!-- Custom Modal Container -->
+    <div id="custom-modal-container"></div>
+
+    <script>
+        function showModal({ icon, title, message, buttons }) {
+            return new Promise((resolve) => {
+                const overlay = document.createElement('div');
+                overlay.className = 'custom-modal-overlay';
+
+                let btnHtml = buttons.map((b, i) =>
+                    `<button class="custom-modal-btn ${b.class || 'primary'}" data-idx="${i}">${b.label}</button>`
+                ).join('');
+
+                overlay.innerHTML = `
+                    <div class="custom-modal">
+        
+                        <div class="custom-modal-title">${title}</div>
+                        <div class="custom-modal-message">${message}</div>
+                        <div class="custom-modal-buttons">${btnHtml}</div>
+                    </div>`;
+
+                function close(value) {
+                    overlay.classList.remove('visible');
+                    setTimeout(() => overlay.remove(), 250);
+                    resolve(value);
+                }
+
+                overlay.querySelectorAll('.custom-modal-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const idx = parseInt(btn.dataset.idx);
+                        close(buttons[idx].value);
+                    });
+                });
+
+                document.getElementById('custom-modal-container').appendChild(overlay);
+                requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('visible')));
+            });
+        }
+
+        function showAlert(message, { icon = 'ℹ️', title = 'Notice', btnLabel = 'OK', btnClass = 'primary' } = {}) {
+            return showModal({
+                icon,
+                title,
+                message,
+                buttons: [{ label: btnLabel, class: btnClass, value: true }]
+            });
+        }
+
+        function showConfirm(message, { icon = '🤔', title = 'Confirm', confirmLabel = 'OK', cancelLabel = 'Cancel' } = {}) {
+            return showModal({
+                icon,
+                title,
+                message,
+                buttons: [
+                    { label: cancelLabel, class: 'secondary', value: false },
+                    { label: confirmLabel, class: 'danger', value: true }
+                ]
+            });
+        }
     </script>
 </body>
 </html>
