@@ -19,7 +19,10 @@ class RoomManager {
       host: hostSocketId,
       users: new Map(), // socketId -> user object
       birthdayPerson: null,
-      candleBlown: false,
+      candleBlown: false,      // True when ALL candles are blown
+      candlesBlown: 0,         // Number of candles blown so far
+      totalCandles: 3,         // Total candles on the cake
+      cakeType: 'classic',     // Selected cake design
       createdAt: Date.now()
     };
 
@@ -104,7 +107,7 @@ class RoomManager {
     return { success: true, room };
   }
 
-  // Mark candle as blown
+  // Mark a candle as blown (supports multiple candles)
   blowCandle(roomId, socketId) {
     const room = this.rooms.get(roomId);
 
@@ -116,13 +119,23 @@ class RoomManager {
       return { success: false, error: 'Only birthday person can blow candles' };
     }
 
-    if (room.candleBlown) {
-      return { success: false, error: 'Candle already blown' };
+    // Check if ALL candles already blown
+    if (room.candlesBlown >= room.totalCandles) {
+      return { success: false, error: 'All candles already blown' };
     }
 
-    room.candleBlown = true;
-    console.log(`[Candle Blown] by ${room.users.get(socketId).name} in room ${roomId}`);
-    return { success: true, room };
+    // Blow one candle
+    room.candlesBlown += 1;
+    
+    // Check if all candles are now blown
+    if (room.candlesBlown >= room.totalCandles) {
+      room.candleBlown = true; // All candles blown
+      console.log(`[All Candles Blown] by ${room.users.get(socketId).name} in room ${roomId}`);
+    } else {
+      console.log(`[Candle ${room.candlesBlown}/${room.totalCandles} Blown] by ${room.users.get(socketId).name} in room ${roomId}`);
+    }
+    
+    return { success: true, room, candlesBlown: room.candlesBlown, totalCandles: room.totalCandles };
   }
 
   // Reset candle state
@@ -130,7 +143,8 @@ class RoomManager {
     const room = this.rooms.get(roomId);
     if (room) {
       room.candleBlown = false;
-      console.log(`[Candle Reset] in room ${roomId}`);
+      room.candlesBlown = 0;
+      console.log(`[Candles Reset] in room ${roomId}`);
       return { success: true };
     }
     return { success: false, error: 'Room not found' };
@@ -161,7 +175,10 @@ class RoomManager {
       host: room.host,
       users: Array.from(room.users.values()),
       birthdayPerson: room.birthdayPerson,
-      candleBlown: room.candleBlown
+      candleBlown: room.candleBlown,
+      candlesBlown: room.candlesBlown,
+      totalCandles: room.totalCandles,
+      cakeType: room.cakeType
     };
   }
 }

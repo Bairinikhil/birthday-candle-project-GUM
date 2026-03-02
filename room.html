@@ -446,6 +446,33 @@
             width: 180px;
             border: 2px solid rgba(255, 255, 255, 0.3);
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .video-participant.clickable {
+            cursor: pointer;
+        }
+
+        .video-participant.clickable:hover {
+            border-color: #ffd700;
+            box-shadow: 0 4px 20px rgba(255, 215, 0, 0.4);
+            transform: scale(1.02);
+        }
+
+        .video-participant.birthday-person {
+            border-color: #ffd700;
+            border-width: 3px;
+            box-shadow: 0 0 25px rgba(255, 215, 0, 0.6);
+            animation: video-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes video-glow {
+            0%, 100% {
+                box-shadow: 0 0 25px rgba(255, 215, 0, 0.6);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(255, 215, 0, 0.9);
+            }
         }
 
         .video-participant video {
@@ -454,7 +481,7 @@
             object-fit: cover;
         }
 
-        .participant-name {
+        .video-participant-name {
             position: absolute;
             bottom: 5px;
             left: 5px;
@@ -464,6 +491,58 @@
             border-radius: 5px;
             font-size: 12px;
             font-weight: bold;
+        }
+
+        .birthday-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: linear-gradient(135deg, #ffd700, #ff8c00);
+            color: white;
+            padding: 6px 10px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: bold;
+            box-shadow: 0 2px 10px rgba(255, 215, 0, 0.5);
+            display: none;
+            animation: badge-bounce 1s ease-in-out infinite;
+            z-index: 10;
+        }
+
+        .birthday-badge.visible {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        @keyframes badge-bounce {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+        }
+
+        .video-click-hint {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: #ffd700;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .video-participant.clickable:hover .video-click-hint {
+            opacity: 1;
         }
 
         .video-controls {
@@ -594,6 +673,18 @@
                 width: 140px;
             }
 
+            .birthday-badge {
+                padding: 4px 8px;
+                font-size: 14px;
+                top: 5px;
+                right: 5px;
+            }
+
+            .video-click-hint {
+                font-size: 10px;
+                padding: 6px 10px;
+            }
+
             .video-controls {
                 bottom: 10px;
                 right: 10px;
@@ -636,10 +727,199 @@
                 width: 110px;
             }
 
+            .birthday-badge {
+                padding: 3px 6px;
+                font-size: 12px;
+                top: 3px;
+                right: 3px;
+            }
+
+            .video-click-hint {
+                font-size: 9px;
+                padding: 4px 8px;
+            }
+
             .control-btn {
                 width: 40px;
                 height: 40px;
                 font-size: 16px;
+            }
+        }
+
+        /* ============================================
+           CAKE SELECTION MODAL
+           ============================================ */
+        .cake-select-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+        }
+
+        .cake-select-overlay.hidden {
+            display: none;
+        }
+
+        .cake-select-title {
+            font-size: 2.5em;
+            color: #ffd700;
+            margin-bottom: 10px;
+            text-align: center;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .cake-select-subtitle {
+            font-size: 1.2em;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .cake-cards-container {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 1200px;
+        }
+
+        .cake-card {
+            background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            border-radius: 20px;
+            padding: 30px;
+            width: 320px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cake-card:hover {
+            transform: translateY(-10px);
+            border-color: #ffd700;
+            box-shadow: 0 20px 40px rgba(255, 215, 0, 0.2);
+        }
+
+        .cake-card.selected {
+            border-color: #4caf50;
+            box-shadow: 0 0 30px rgba(76, 175, 80, 0.4);
+        }
+
+        .cake-card.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #4caf50;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .cake-card-emoji {
+            font-size: 4em;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .cake-card-name {
+            font-size: 1.5em;
+            color: #fff;
+            text-align: center;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .cake-card-tagline {
+            font-size: 1em;
+            color: #ffd700;
+            text-align: center;
+            margin-bottom: 15px;
+            font-style: italic;
+        }
+
+        .cake-card-description {
+            font-size: 0.95em;
+            color: rgba(255, 255, 255, 0.8);
+            text-align: center;
+            line-height: 1.5;
+            margin-bottom: 20px;
+        }
+
+        .cake-card-features {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .cake-card-features li {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.9em;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .cake-card-features li:last-child {
+            border-bottom: none;
+        }
+
+        .cake-card-features li::before {
+            content: '✨ ';
+        }
+
+        .cake-select-btn {
+            margin-top: 40px;
+            padding: 18px 60px;
+            font-size: 1.3em;
+            background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
+            color: #000;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 6px 25px rgba(255, 215, 0, 0.4);
+        }
+
+        .cake-select-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 35px rgba(255, 215, 0, 0.6);
+        }
+
+        .cake-select-btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        @media (max-width: 768px) {
+            .cake-select-title {
+                font-size: 1.8em;
+            }
+            .cake-cards-container {
+                gap: 20px;
+            }
+            .cake-card {
+                width: 280px;
+                padding: 20px;
+            }
+            .cake-card-emoji {
+                font-size: 3em;
             }
         }
     </style>
@@ -652,6 +932,66 @@
     </script>
 </head>
 <body>
+    <!-- Cake Selection Modal -->
+    <div id="cake-select-overlay" class="cake-select-overlay hidden">
+        <h1 class="cake-select-title">🎂 Choose Your Cake</h1>
+        <p class="cake-select-subtitle">Pick the perfect cake for your celebration!</p>
+        
+        <div class="cake-cards-container">
+            <!-- Classic Birthday Cake -->
+            <div class="cake-card selected" data-cake="classic" onclick="selectCake('classic')">
+                <div class="cake-card-emoji">🎂</div>
+                <div class="cake-card-name">Classic Birthday</div>
+                <div class="cake-card-tagline">"The one that started it all"</div>
+                <div class="cake-card-description">
+                    A timeless two-tier masterpiece with rainbow sprinkles and dreamy pastel frosting. Pure birthday magic!
+                </div>
+                <ul class="cake-card-features">
+                    <li>Two colorful tiers</li>
+                    <li>Rainbow confetti sprinkles</li>
+                    <li>Pink piped borders</li>
+                    <li>Sky blue & lemon yellow</li>
+                </ul>
+            </div>
+
+            <!-- Teal Dream Cake -->
+            <div class="cake-card" data-cake="teal" onclick="selectCake('teal')">
+                <div class="cake-card-emoji">🧁</div>
+                <div class="cake-card-name">Teal Dream</div>
+                <div class="cake-card-tagline">"Elegance meets fun"</div>
+                <div class="cake-card-description">
+                    A stunning turquoise showstopper with glossy gem-like toppings. Modern, sleek, and Instagram-worthy!
+                </div>
+                <ul class="cake-card-features">
+                    <li>Smooth teal frosting</li>
+                    <li>Hot pink piped dollops</li>
+                    <li>Glossy jewel toppings</li>
+                    <li>Photorealistic shine</li>
+                </ul>
+            </div>
+
+            <!-- Chocolate Delight Cake -->
+            <div class="cake-card" data-cake="chocolate" onclick="selectCake('chocolate')">
+                <div class="cake-card-emoji">🍫</div>
+                <div class="cake-card-name">Chocolate Delight</div>
+                <div class="cake-card-tagline">"For the chocoholics"</div>
+                <div class="cake-card-description">
+                    Rich, decadent, and irresistible! Layers of chocolate perfection topped with ganache drizzle. Mmm!
+                </div>
+                <ul class="cake-card-features">
+                    <li>Dark chocolate layers</li>
+                    <li>Creamy ganache drip</li>
+                    <li>Chocolate curls on top</li>
+                    <li>Golden accents</li>
+                </ul>
+            </div>
+        </div>
+
+        <button id="cake-select-btn" class="cake-select-btn" onclick="confirmCakeSelection()">
+            🎉 Let's Celebrate!
+        </button>
+    </div>
+
     <!-- Room Info -->
     <div class="room-info">
         <div class="room-code" id="roomCode">Loading...</div>
@@ -671,7 +1011,7 @@
         <h3>🎉 Participants (<span id="participant-count">0</span>)</h3>
         <div class="participant-list" id="participant-list"></div>
         <div class="host-controls" id="host-controls" style="display: none;">
-            Click a participant to make them the birthday person
+            👆 Click a participant's video or name to select birthday person
         </div>
     </div>
 
@@ -741,11 +1081,67 @@
         // ============================================
         // 3D CAKE SETUP
         // ============================================
-        let scene, camera, renderer, cakeGroup, flame, flameLight;
-        let isFlameVisible = true;
+        let scene, camera, renderer, cakeGroup;
+        let flames = [];  // Array to hold multiple flames
+        let flameLights = [];  // Array to hold multiple flame lights
+        let isFlameVisible = true;  // True if ANY candle is still lit
+        
+        // Track which candles are still lit - exposed to window for multiplayer access
+        window.candleLitStatus = [];
+        
+        // Store candle positions for smoke effects
+        window.candlePositions = [
+            { x: -1.0, z: 0.5 },
+            { x: 0, z: -0.6 },
+            { x: 1.0, z: 0.5 }
+        ];
+        
+        // Store cake top Y for smoke positioning (updated when cake is built)
+        window.cakeTopY = 6.5;
+        
+        // Flag to track if cake has been initialized
+        let cakeInitialized = false;
+
+        // Function to completely rebuild the cake with a new type
+        function rebuildCake(cakeType) {
+            console.log('🔄 Rebuilding cake with type:', cakeType);
+            
+            // Update the selection
+            window.selectedCake = cakeType;
+            sessionStorage.setItem('selectedCake', cakeType);
+            
+            // Clear existing cake elements
+            if (cakeGroup) {
+                while(cakeGroup.children.length > 0) {
+                    cakeGroup.remove(cakeGroup.children[0]);
+                }
+            }
+            
+            // Reset arrays
+            flames = [];
+            flameLights = [];
+            window.candleLitStatus = [];
+            isFlameVisible = true;
+            
+            // Build the new cake
+            if (cakeType === 'teal') {
+                buildTealCake();
+            } else if (cakeType === 'chocolate') {
+                buildChocolateCake();
+            } else {
+                buildClassicCake();
+            }
+            
+            console.log('✅ Cake rebuilt as:', cakeType);
+        }
+        
+        // Expose rebuildCake to window
+        window.rebuildCake = rebuildCake;
 
         function initCake() {
             const container = document.getElementById('canvas-container');
+            const selectedCakeType = window.selectedCake || sessionStorage.getItem('selectedCake') || 'classic';
+            console.log('🎂 Initializing cake type:', selectedCakeType);
 
             // Scene
             scene = new THREE.Scene();
@@ -777,17 +1173,29 @@
             backLight.position.set(-10, 5, -20);
             scene.add(backLight);
 
-            // Materials
-            const frostingSettings = { roughness: 0.4, metalness: 0.0 };
+            cakeGroup = new THREE.Group();
+            scene.add(cakeGroup);
 
+            // Build cake based on selected type
+            if (selectedCakeType === 'teal') {
+                buildTealCake();
+            } else if (selectedCakeType === 'chocolate') {
+                buildChocolateCake();
+            } else {
+                buildClassicCake();
+            }
+        }
+
+        // ============================================
+        // CLASSIC BIRTHDAY CAKE
+        // ============================================
+        function buildClassicCake() {
+            const frostingSettings = { roughness: 0.4, metalness: 0.0 };
             const bottomTierMat = new THREE.MeshStandardMaterial({ ...frostingSettings, color: 0x87CEEB });
             const topTierMat = new THREE.MeshStandardMaterial({ ...frostingSettings, color: 0xFFFACD });
             const pipingMat = new THREE.MeshStandardMaterial({ ...frostingSettings, color: 0xFF1493 });
             const plateMat = new THREE.MeshStandardMaterial({ color: 0x98FF98, roughness: 0.1 });
             const sprinkleMaterial = new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.1 });
-
-            cakeGroup = new THREE.Group();
-            scene.add(cakeGroup);
 
             // Cake Layers
             const bottomGeo = new THREE.CylinderGeometry(5, 5, 3.5, 64);
@@ -812,9 +1220,7 @@
 
             // Piping
             function addPipingBorder(radius, yPos, count) {
-                const pipingGroup = new THREE.Group();
                 const dollopGeo = new THREE.ConeGeometry(0.35, 0.4, 5);
-
                 for (let i = 0; i < count; i++) {
                     const dollop = new THREE.Mesh(dollopGeo, pipingMat);
                     const angle = (i / count) * Math.PI * 2;
@@ -822,166 +1228,397 @@
                     dollop.rotation.y = Math.random() * Math.PI;
                     dollop.rotation.x = 0.2;
                     dollop.castShadow = true;
-                    dollop.receiveShadow = true;
-                    pipingGroup.add(dollop);
+                    cakeGroup.add(dollop);
                 }
-                cakeGroup.add(pipingGroup);
             }
-
             addPipingBorder(5.1, 0.2, 50);
             addPipingBorder(5, 3.5, 50);
             addPipingBorder(3.5, 6.5, 35);
 
             // Confetti/Sprinkles
+            const confettiColors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff];
+            const geometry = new THREE.CylinderGeometry(0.1, 0.1, 0.05, 8);
             function addConfetti(radius, height, yOffset, count) {
-                const confettiColors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff];
-                const geometry = new THREE.CylinderGeometry(0.1, 0.1, 0.05, 8);
-
                 for (let i = 0; i < count; i++) {
-                    const color = confettiColors[Math.floor(Math.random() * confettiColors.length)];
                     const mat = sprinkleMaterial.clone();
-                    mat.color.setHex(color);
-
+                    mat.color.setHex(confettiColors[Math.floor(Math.random() * confettiColors.length)]);
                     const mesh = new THREE.Mesh(geometry, mat);
-
                     const angle = Math.random() * Math.PI * 2;
-                    const r = radius + 0.02;
-                    const x = Math.cos(angle) * r;
-                    const z = Math.sin(angle) * r;
-                    const y = yOffset + (Math.random() - 0.5) * height;
-
-                    mesh.position.set(x, y, z);
-                    mesh.lookAt(0, y, 0);
+                    mesh.position.set(Math.cos(angle) * (radius + 0.02), yOffset + (Math.random() - 0.5) * height, Math.sin(angle) * (radius + 0.02));
+                    mesh.lookAt(0, mesh.position.y, 0);
                     mesh.rotateX(Math.PI / 2);
-
-                    mesh.castShadow = true;
-                    mesh.receiveShadow = true;
-
                     cakeGroup.add(mesh);
                 }
             }
-
             addConfetti(5, 3.5, 1.75, 200);
             addConfetti(3.5, 3, 5, 100);
 
-            // Candle
-            const candleGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.2, 16);
-            const candleMat = new THREE.MeshStandardMaterial({ color: 0xff1493, roughness: 0.3 });
-            const candle = new THREE.Mesh(candleGeo, candleMat);
-            candle.position.set(0, 7.1, 0);
-            candle.castShadow = true;
-            cakeGroup.add(candle);
+            // Add candles and start animation
+            addCandlesToCake(6.5);
+            startCakeAnimation();
+        }
 
-            // Flame - natural teardrop shape
-            const flameGroup = new THREE.Group();
-
-            // Main flame body (teardrop shape)
-            const flameGeo = new THREE.SphereGeometry(0.25, 16, 16);
-            flameGeo.scale(1, 1.4, 1); // Stretch vertically for teardrop
-
-            // Gradient effect with multiple flame layers
-            const outerFlameMat = new THREE.MeshBasicMaterial({
-                color: 0xff6600,
-                transparent: true,
-                opacity: 0.9
+        // ============================================
+        // TEAL DREAM CAKE (from newcake.html)
+        // ============================================
+        function buildTealCake() {
+            // Teal/Turquoise cake material
+            const cakeMat = new THREE.MeshPhysicalMaterial({
+                color: 0x48D1CC,
+                roughness: 0.35,
+                clearcoat: 0.2,
+                clearcoatRoughness: 0.2
             });
-            const outerFlame = new THREE.Mesh(flameGeo, outerFlameMat);
-            outerFlame.position.set(0, 0.15, 0);
-            outerFlame.scale.set(1, 1.1, 1);
-            flameGroup.add(outerFlame);
 
-            // Middle flame layer
-            const middleFlameMat = new THREE.MeshBasicMaterial({
-                color: 0xffaa00,
-                transparent: true,
-                opacity: 0.95
+            // Hot Pink piping
+            const pipingMat = new THREE.MeshPhysicalMaterial({
+                color: 0xFF69B4,
+                roughness: 0.4,
+                clearcoat: 0.1
             });
-            const middleFlame = new THREE.Mesh(flameGeo, middleFlameMat);
-            middleFlame.position.set(0, 0.1, 0);
-            middleFlame.scale.set(0.75, 0.9, 0.75);
-            flameGroup.add(middleFlame);
 
-            // Inner flame core (bright white/yellow)
-            const innerFlameMat = new THREE.MeshBasicMaterial({
-                color: 0xffffdd,
-                transparent: true,
-                opacity: 1
+            // Glossy white plate
+            const plateMat = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                roughness: 0.1,
+                metalness: 0.1,
+                clearcoat: 1.0
             });
-            const innerFlame = new THREE.Mesh(flameGeo, innerFlameMat);
-            innerFlame.position.set(0, 0.05, 0);
-            innerFlame.scale.set(0.45, 0.7, 0.45);
-            flameGroup.add(innerFlame);
 
-            flame = flameGroup;
-            flame.position.set(0, 7.85, 0);
-            cakeGroup.add(flame);
+            // The Plate (scaled up to match classic cake size)
+            const plate = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6, 0.2, 64), plateMat);
+            plate.position.y = 0;
+            plate.receiveShadow = true;
+            cakeGroup.add(plate);
 
-            // Enhanced flame light with warm glow
-            flameLight = new THREE.PointLight(0xffaa00, 2, 5);
-            flameLight.position.set(0, 7.9, 0);
-            flameLight.castShadow = false;
-            cakeGroup.add(flameLight);
+            // Main Cake Tier (single tier, scaled up)
+            const radius = 5;
+            const height = 4;
+            const cakeGeo = new THREE.CylinderGeometry(radius, radius, height, 64);
+            const cakeTier = new THREE.Mesh(cakeGeo, cakeMat);
+            cakeTier.position.y = height / 2;
+            cakeTier.castShadow = true;
+            cakeTier.receiveShadow = true;
+            cakeGroup.add(cakeTier);
 
-            // Wick (visible when flame is out)
-            const wickGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.15, 8);
-            const wickMat = new THREE.MeshStandardMaterial({ color: 0x333333 });
-            const wick = new THREE.Mesh(wickGeo, wickMat);
-            wick.position.set(0, 7.75, 0);
-            cakeGroup.add(wick);
+            // Organic Piped Icing Borders (Bottom)
+            const dollopGeo = new THREE.SphereGeometry(0.4, 16, 16);
+            const numDollops = 40;
+            for (let i = 0; i < numDollops; i++) {
+                const angle = (i / numDollops) * Math.PI * 2;
+                const dollop = new THREE.Mesh(dollopGeo, pipingMat);
+                dollop.position.set(Math.cos(angle) * (radius + 0.15), 0.2, Math.sin(angle) * (radius + 0.15));
+                dollop.scale.set(1, 0.8 + Math.random() * 0.4, 1 + Math.random() * 0.2);
+                dollop.castShadow = true;
+                cakeGroup.add(dollop);
+            }
 
-            // Animation
-            const clock = new THREE.Clock();
+            // Multicolored Glossy Toppings (Top Edge)
+            const toppingColors = [0xFFD700, 0x9370DB, 0xFF4500, 0x32CD32, 0xFF1493];
+            const numToppings = 12;
+            for (let i = 0; i < numToppings; i++) {
+                const angle = (i / numToppings) * Math.PI * 2;
+                const toppingMat = new THREE.MeshPhysicalMaterial({
+                    color: toppingColors[i % toppingColors.length],
+                    roughness: 0.1,
+                    clearcoat: 1.0,
+                    clearcoatRoughness: 0.05
+                });
+                const toppingGeo = new THREE.SphereGeometry(0.45, 32, 32);
+                const topping = new THREE.Mesh(toppingGeo, toppingMat);
+                topping.position.set(Math.cos(angle) * (radius - 0.6), height + 0.15, Math.sin(angle) * (radius - 0.6));
+                topping.scale.set(1, 1.1, 1);
+                topping.castShadow = true;
+                cakeGroup.add(topping);
+            }
+
+            // Add candles and start animation
+            addCandlesToCake(height);
+            startCakeAnimation();
+        }
+
+        // ============================================
+        // CHOCOLATE DELIGHT CAKE
+        // ============================================
+        function buildChocolateCake() {
+            // Dark chocolate material
+            const chocolateMat = new THREE.MeshPhysicalMaterial({
+                color: 0x3D2314,
+                roughness: 0.3,
+                clearcoat: 0.4,
+                clearcoatRoughness: 0.2
+            });
+
+            // Milk chocolate drip
+            const dripMat = new THREE.MeshPhysicalMaterial({
+                color: 0x7B3F00,
+                roughness: 0.2,
+                clearcoat: 0.6
+            });
+
+            // Gold plate
+            const plateMat = new THREE.MeshPhysicalMaterial({
+                color: 0xD4AF37,
+                roughness: 0.2,
+                metalness: 0.8,
+                clearcoat: 0.5
+            });
+
+            // The Plate
+            const plate = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6, 0.2, 64), plateMat);
+            plate.position.y = 0;
+            plate.receiveShadow = true;
+            cakeGroup.add(plate);
+
+            // Bottom Tier
+            const bottomGeo = new THREE.CylinderGeometry(5, 5, 3, 64);
+            const bottomTier = new THREE.Mesh(bottomGeo, chocolateMat);
+            bottomTier.position.y = 1.5;
+            bottomTier.castShadow = true;
+            cakeGroup.add(bottomTier);
+
+            // Top Tier
+            const topGeo = new THREE.CylinderGeometry(3.5, 3.5, 2.5, 64);
+            const topTier = new THREE.Mesh(topGeo, chocolateMat);
+            topTier.position.y = 4.25;
+            topTier.castShadow = true;
+            cakeGroup.add(topTier);
+
+            // Chocolate Drips around top tier
+            const numDrips = 20;
+            for (let i = 0; i < numDrips; i++) {
+                const angle = (i / numDrips) * Math.PI * 2;
+                const dripHeight = 0.8 + Math.random() * 1.2;
+                const dripGeo = new THREE.CylinderGeometry(0.15, 0.08, dripHeight, 8);
+                const drip = new THREE.Mesh(dripGeo, dripMat);
+                drip.position.set(Math.cos(angle) * 3.5, 5.5 - dripHeight / 2, Math.sin(angle) * 3.5);
+                cakeGroup.add(drip);
+            }
+
+            // Chocolate curls on top
+            const curlMat = new THREE.MeshPhysicalMaterial({ color: 0x5C4033, roughness: 0.3, clearcoat: 0.3 });
+            for (let i = 0; i < 8; i++) {
+                const curlGeo = new THREE.TorusGeometry(0.3, 0.1, 8, 16, Math.PI);
+                const curl = new THREE.Mesh(curlGeo, curlMat);
+                const angle = (i / 8) * Math.PI * 2;
+                curl.position.set(Math.cos(angle) * 1.5, 5.7, Math.sin(angle) * 1.5);
+                curl.rotation.set(Math.random(), angle, Math.random() * 0.5);
+                cakeGroup.add(curl);
+            }
+
+            // Gold decorations
+            const goldMat = new THREE.MeshPhysicalMaterial({ color: 0xFFD700, metalness: 1, roughness: 0.2 });
+            for (let i = 0; i < 6; i++) {
+                const sphereGeo = new THREE.SphereGeometry(0.2, 16, 16);
+                const sphere = new THREE.Mesh(sphereGeo, goldMat);
+                const angle = (i / 6) * Math.PI * 2;
+                sphere.position.set(Math.cos(angle) * 2, 5.8, Math.sin(angle) * 2);
+                cakeGroup.add(sphere);
+            }
+
+            // Add candles and start animation
+            addCandlesToCake(5.5);
+            startCakeAnimation();
+        }
+
+        // ============================================
+        // SHARED: ADD CANDLES TO ANY CAKE
+        // ============================================
+        function addCandlesToCake(cakeTopY) {
+            // Store the cake top Y globally for smoke positioning
+            window.cakeTopY = cakeTopY;
+            
+            const candlePositions = [
+                { x: -1.0, z: 0.5 },
+                { x: 0, z: -0.6 },
+                { x: 1.0, z: 0.5 }
+            ];
+            const candleColors = [0xff1493, 0xffff00, 0x00bfff];
+
+            function createCandle(xPos, zPos, color) {
+                const candleGeo = new THREE.CylinderGeometry(0.12, 0.12, 1.2, 16);
+                const candleMat = new THREE.MeshStandardMaterial({ color: color, roughness: 0.3 });
+                const candle = new THREE.Mesh(candleGeo, candleMat);
+                candle.position.set(xPos, cakeTopY + 0.6, zPos);
+                candle.castShadow = true;
+                cakeGroup.add(candle);
+
+                // Flame
+                const flameGroup = new THREE.Group();
+                const flameGeo = new THREE.SphereGeometry(0.25, 16, 16);
+                flameGeo.scale(1, 1.4, 1);
+
+                const outerFlame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0xff6600, transparent: true, opacity: 0.9 }));
+                outerFlame.position.set(0, 0.15, 0);
+                outerFlame.scale.set(1, 1.1, 1);
+                flameGroup.add(outerFlame);
+
+                const middleFlame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0xffaa00, transparent: true, opacity: 0.95 }));
+                middleFlame.position.set(0, 0.1, 0);
+                middleFlame.scale.set(0.75, 0.9, 0.75);
+                flameGroup.add(middleFlame);
+
+                const innerFlame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0xffffdd, transparent: true, opacity: 1 }));
+                innerFlame.position.set(0, 0.05, 0);
+                innerFlame.scale.set(0.45, 0.7, 0.45);
+                flameGroup.add(innerFlame);
+
+                flameGroup.position.set(xPos, cakeTopY + 1.35, zPos);
+                cakeGroup.add(flameGroup);
+                flames.push(flameGroup);
+
+                const light = new THREE.PointLight(0xffaa00, 1.5, 4);
+                light.position.set(xPos, cakeTopY + 1.4, zPos);
+                cakeGroup.add(light);
+                flameLights.push(light);
+
+                const wickGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.15, 8);
+                const wick = new THREE.Mesh(wickGeo, new THREE.MeshStandardMaterial({ color: 0x333333 }));
+                wick.position.set(xPos, cakeTopY + 1.25, zPos);
+                cakeGroup.add(wick);
+            }
+
+            candlePositions.forEach((pos, index) => {
+                createCandle(pos.x, pos.z, candleColors[index % candleColors.length]);
+                window.candleLitStatus.push(true);
+            });
+        }
+
+        // ============================================
+        // SHARED: CAKE ANIMATION LOOP
+        // ============================================
+        let animationStarted = false;
+        let animationClock = null;
+        
+        function startCakeAnimation() {
+            // Only start the animation loop once
+            if (animationStarted) {
+                console.log('⏭️ Animation already running, skipping start');
+                return;
+            }
+            
+            animationStarted = true;
+            animationClock = new THREE.Clock();
+            console.log('🎬 Starting cake animation loop');
 
             function animate() {
                 requestAnimationFrame(animate);
+                
+                if (!renderer || !scene || !camera) return;
+                
+                const time = animationClock.getElapsedTime();
 
-                const time = clock.getElapsedTime();
-
-                // Flame flicker animation - natural movement
-                if (isFlameVisible) {
-                    // Main flame sway and flicker
-                    const flicker = Math.sin(time * 10) * 0.08 + Math.sin(time * 23) * 0.04;
-                    const sway = Math.sin(time * 3) * 0.05;
-
-                    flame.scale.set(1 + flicker, 1 + flicker * 1.2, 1 + flicker);
-                    flame.rotation.z = sway;
-
-                    // Light intensity flicker
-                    flameLight.intensity = 2 + Math.sin(time * 12) * 0.5 + Math.sin(time * 25) * 0.3;
+                if (isFlameVisible && flames.length > 0) {
+                    flames.forEach((flame, index) => {
+                        if (!flame || !flame.visible) return;
+                        const offset = index * 1.5;
+                        const flicker = Math.sin((time + offset) * 10) * 0.08 + Math.sin((time + offset) * 23) * 0.04;
+                        const sway = Math.sin((time + offset) * 3) * 0.05;
+                        flame.scale.set(1 + flicker, 1 + flicker * 1.2, 1 + flicker);
+                        flame.rotation.z = sway;
+                    });
+                    flameLights.forEach((light, index) => {
+                        if (!light) return;
+                        const offset = index * 1.5;
+                        light.intensity = 1.5 + Math.sin((time + offset) * 12) * 0.4 + Math.sin((time + offset) * 25) * 0.2;
+                    });
                 }
 
                 renderer.render(scene, camera);
             }
 
             window.addEventListener('resize', () => {
-                camera.aspect = window.innerWidth / window.innerHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
+                if (camera && renderer) {
+                    camera.aspect = window.innerWidth / window.innerHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(window.innerWidth, window.innerHeight);
+                }
             });
 
             animate();
         }
 
         function extinguishFlame() {
-            if (!isFlameVisible) return;
+            // Find the first candle that's still lit
+            const candleIndex = window.candleLitStatus.findIndex(lit => lit === true);
+            
+            if (candleIndex === -1) return; // No candles left to blow
+            
+            // Mark this candle as blown
+            window.candleLitStatus[candleIndex] = false;
+            
+            const flame = flames[candleIndex];
+            const light = flameLights[candleIndex];
+            
+            // Get candle position for smoke
+            const candlePos = window.candlePositions[candleIndex];
 
-            isFlameVisible = false;
-
-            // Animate flame shrinking
+            // Animate this single flame shrinking - FAST animation
             let scale = 1;
             const shrinkInterval = setInterval(() => {
-                scale -= 0.1;
+                scale -= 0.35;  // Faster shrinking (3 steps)
                 if (scale <= 0) {
                     flame.visible = false;
-                    flameLight.intensity = 0;
+                    light.intensity = 0;
                     clearInterval(shrinkInterval);
-                    createSmoke();
-                    createConfetti();
+                    
+                    // Create smoke just for this candle
+                    createSmokeAtPosition(candlePos.x, candlePos.z);
+                    
+                    // Check if ALL candles are now blown
+                    const allBlown = window.candleLitStatus.every(lit => lit === false);
+                    if (allBlown) {
+                        isFlameVisible = false;
+                        // NOW play celebration - all candles are out!
+                        createConfetti();
+                        if (typeof window.playBirthdaySong === 'function') {
+                            window.playBirthdaySong();
+                        }
+                    }
                 } else {
                     flame.scale.setScalar(scale);
-                    flameLight.intensity = scale;
+                    light.intensity = scale * 1.5;
                 }
-            }, 50);
+            }, 25);  // Faster interval
+        }
+        
+        // Create smoke at a specific candle position - FAST animation
+        function createSmokeAtPosition(xPos, zPos) {
+            const smokeY = window.cakeTopY + 1.3;  // Smoke spawns at flame level
+            const smokeGeometry = new THREE.SphereGeometry(0.12, 8, 8);
+            const smokeMaterial = new THREE.MeshBasicMaterial({
+                color: 0x999999,
+                transparent: true,
+                opacity: 0.6
+            });
+
+            // Create all smoke puffs at once for instant effect
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    const smoke = new THREE.Mesh(smokeGeometry, smokeMaterial.clone());
+                    smoke.position.set(
+                        xPos + (Math.random() - 0.5) * 0.15,
+                        smokeY + i * 0.1,
+                        zPos + (Math.random() - 0.5) * 0.15
+                    );
+                    scene.add(smoke);
+
+                    let yPos = smoke.position.y;
+                    let opacity = 0.6;
+                    const smokeInterval = setInterval(() => {
+                        yPos += 0.15;  // Rise faster
+                        opacity -= 0.05;  // Fade faster
+                        smoke.position.y = yPos;
+                        smoke.material.opacity = opacity;
+                        smoke.scale.multiplyScalar(1.08);
+
+                        if (opacity <= 0) {
+                            scene.remove(smoke);
+                            clearInterval(smokeInterval);
+                        }
+                    }, 30);  // Faster interval
+                }, i * 30);  // Spawn faster
+            }
         }
 
         // Expose to window immediately (before multiplayer override)
@@ -989,16 +1626,20 @@
 
         function lightFlame() {
             isFlameVisible = true;
-            flame.visible = true;
-            flame.scale.setScalar(1);
-            flameLight.intensity = 1;
+            // Reset all candles to lit
+            window.candleLitStatus = window.candleLitStatus.map(() => true);
+            flames.forEach(flame => {
+                flame.visible = true;
+                flame.scale.setScalar(1);
+            });
+            flameLights.forEach(light => light.intensity = 1.5);
         }
 
         // Expose to window for multiplayer access
         window.lightFlame = lightFlame;
 
         function createSmoke() {
-            // Create smoke particles using Three.js
+            // Create smoke particles from all candle positions
             const smokeGeometry = new THREE.SphereGeometry(0.1, 8, 8);
             const smokeMaterial = new THREE.MeshBasicMaterial({
                 color: 0x888888,
@@ -1006,32 +1647,35 @@
                 opacity: 0.5
             });
 
-            for (let i = 0; i < 5; i++) {
-                setTimeout(() => {
-                    const smoke = new THREE.Mesh(smokeGeometry, smokeMaterial.clone());
-                    smoke.position.set(
-                        (Math.random() - 0.5) * 0.2,
-                        7.8,
-                        (Math.random() - 0.5) * 0.2
-                    );
-                    scene.add(smoke);
+            const smokeY = window.cakeTopY + 1.3;
+            window.candlePositions.forEach(pos => {
+                for (let i = 0; i < 4; i++) {
+                    setTimeout(() => {
+                        const smoke = new THREE.Mesh(smokeGeometry, smokeMaterial.clone());
+                        smoke.position.set(
+                            pos.x + (Math.random() - 0.5) * 0.2,
+                            smokeY,
+                            pos.z + (Math.random() - 0.5) * 0.2
+                        );
+                        scene.add(smoke);
 
-                    let yPos = 7.8;
-                    let opacity = 0.5;
-                    const smokeInterval = setInterval(() => {
-                        yPos += 0.1;
-                        opacity -= 0.025;
-                        smoke.position.y = yPos;
-                        smoke.material.opacity = opacity;
-                        smoke.scale.multiplyScalar(1.05);
+                        let yPos = smokeY;
+                        let opacity = 0.5;
+                        const smokeInterval = setInterval(() => {
+                            yPos += 0.1;
+                            opacity -= 0.025;
+                            smoke.position.y = yPos;
+                            smoke.material.opacity = opacity;
+                            smoke.scale.multiplyScalar(1.05);
 
-                        if (opacity <= 0) {
-                            scene.remove(smoke);
-                            clearInterval(smokeInterval);
-                        }
-                    }, 50);
-                }, i * 100);
-            }
+                            if (opacity <= 0) {
+                                scene.remove(smoke);
+                                clearInterval(smokeInterval);
+                            }
+                        }, 50);
+                    }, i * 100);
+                }
+            });
         }
 
         function createConfetti() {
@@ -1606,19 +2250,48 @@
             extinguish() {
                 if (!this.isLit) return;
 
-                this.isLit = false;
-                this.isBlowDetectionActive = false; // Disable detection after success
-                
                 // IMPORTANT: Call window.extinguishFlame so multiplayer override can intercept
+                // This will blow out ONE candle at a time
                 window.extinguishFlame();
-                this.statusText.textContent = '🎉 You blew out the candle!';
-
-                setTimeout(() => {
-                    this.resetBtn.style.display = 'block';
-                }, 800);
-
+                
+                // Reset ALL detection state for next candle
                 this.blowConfidence = 0;
                 this.audioConfidence = 0;
+                this.quickBlowDetected = false;
+                this.volumeHistory = [];
+                
+                // Check if all candles are now blown (check AFTER the blow was processed)
+                // Use setTimeout to allow the candleLitStatus to be updated
+                setTimeout(() => {
+                    const allBlown = window.candleLitStatus && window.candleLitStatus.every(lit => lit === false);
+                    
+                    if (allBlown) {
+                        // All candles blown - celebration time!
+                        this.isLit = false;
+                        this.isBlowDetectionActive = false;
+                        this.statusText.textContent = '🎉 You blew out all the candles!';
+                        
+                        setTimeout(() => {
+                            this.resetBtn.style.display = 'block';
+                        }, 800);
+                    } else {
+                        // More candles to blow - keep detection active
+                        const candlesRemaining = window.candleLitStatus.filter(lit => lit === true).length;
+                        this.statusText.textContent = `🕯️ ${candlesRemaining} candle${candlesRemaining > 1 ? 's' : ''} left! Keep blowing!`;
+                        
+                        // Re-enable detection after a brief pause
+                        console.log('🕯️ Re-enabling blow detection for next candle...');
+                        setTimeout(() => {
+                            if (this.isLit) {
+                                this.isBlowDetectionActive = true;
+                                console.log('✅ Blow detection re-enabled!');
+                            }
+                        }, 800);
+                    }
+                }, 100);
+                
+                // Immediately disable detection to prevent double-triggers
+                this.isBlowDetectionActive = false;
             }
 
             reset() {
@@ -1667,7 +2340,8 @@
         // MULTIPLAYER SYSTEM
         // ============================================
 
-        const SERVER_URL = 'https://birthday-candle-project-gum-production.up.railway.app';
+        // const SERVER_URL = 'https://birthday-candle-project-gum-production.up.railway.app';
+        const SERVER_URL = 'http://localhost:3001';  // Local testing
         let socket;
         let roomData = null;
         let mySocketId = null;
@@ -1676,6 +2350,66 @@
         // Expose to window for access from CandleSystem
         window.roomData = null;
         window.mySocketId = null;
+
+        // ============================================
+        // CAKE SELECTION SYSTEM
+        // ============================================
+        let selectedCake = sessionStorage.getItem('selectedCake') || 'classic';
+        window.selectedCake = selectedCake;
+
+        function selectCake(cakeType) {
+            selectedCake = cakeType;
+            window.selectedCake = cakeType;
+            
+            // Update UI
+            document.querySelectorAll('.cake-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelector(`[data-cake="${cakeType}"]`).classList.add('selected');
+            
+            console.log('🎂 Selected cake:', cakeType);
+        }
+
+        function showCakeSelection() {
+            // Reset UI to show classic as selected (default for new room)
+            document.querySelectorAll('.cake-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            document.querySelector('[data-cake="classic"]').classList.add('selected');
+            selectedCake = 'classic';
+            window.selectedCake = 'classic';
+            
+            document.getElementById('cake-select-overlay').classList.remove('hidden');
+        }
+
+        function hideCakeSelection() {
+            document.getElementById('cake-select-overlay').classList.add('hidden');
+        }
+
+        function confirmCakeSelection() {
+            console.log('🎂 Confirming cake selection:', selectedCake);
+            sessionStorage.setItem('selectedCake', selectedCake);
+            hideCakeSelection();
+            
+            // Rebuild the cake with the selected type IMMEDIATELY
+            if (typeof window.rebuildCake === 'function') {
+                window.rebuildCake(selectedCake);
+            }
+            
+            // Emit cake selection to server so all participants see the same cake
+            if (socket && roomData) {
+                socket.emit('set-cake-type', { 
+                    roomId: roomData.id, 
+                    cakeType: selectedCake 
+                });
+            }
+        }
+
+        // Expose functions to window
+        window.selectCake = selectCake;
+        window.showCakeSelection = showCakeSelection;
+        window.hideCakeSelection = hideCakeSelection;
+        window.confirmCakeSelection = confirmCakeSelection;
 
         // Function to set up the extinguish override
         function setupExtinguishOverride() {
@@ -1687,16 +2421,24 @@
                 console.log('   birthdayPerson:', window.roomData?.birthdayPerson);
                 console.log('   mySocketId:', window.mySocketId);
                 console.log('   socket exists:', !!socket);
+                console.log('   candleLitStatus:', window.candleLitStatus);
+
+                // Check if there are any candles left to blow
+                const anyLit = window.candleLitStatus && window.candleLitStatus.some(lit => lit === true);
+                if (!anyLit) {
+                    console.log('❌ No candles left to blow');
+                    return;
+                }
 
                 // Check if we're in multiplayer mode and should emit
                 if (window.roomData && window.mySocketId && socket) {
-                    if (window.roomData.birthdayPerson === window.mySocketId && !window.roomData.candleBlown) {
+                    if (window.roomData.birthdayPerson === window.mySocketId) {
                         console.log('✅ Emitting blow-candle event to server');
                         socket.emit('blow-candle', { roomId: window.roomData.id });
                         // Don't run animation - let server broadcast handle it
                         return;
                     } else {
-                        console.log('❌ Not birthday person or already blown - blocking local execution');
+                        console.log('❌ Not birthday person - blocking local execution');
                         // Not birthday person - block the blow
                         return;
                     }
@@ -1754,6 +2496,11 @@
                 roomData = data.roomData;
                 window.roomData = data.roomData;
 
+                // CLEAR old cake selection for fresh room
+                sessionStorage.removeItem('selectedCake');
+                window.selectedCake = 'classic';
+                selectedCake = 'classic';
+
                 // Update session storage with new room ID
                 sessionStorage.setItem('roomId', data.roomId);
                 sessionStorage.setItem('role', 'host');
@@ -1765,12 +2512,23 @@
                 updateParticipantsList();
                 updateInstructions();
 
+                // Show cake selection for the host
+                console.log('🎂 Showing cake selection for host...');
+                showCakeSelection();
+
                 // Request LiveKit token for video chat
                 console.log('🎉 Room created, requesting video token...');
                 socket.emit('request-livekit-token', {
                     roomId: data.roomData.id,
                     userName: data.roomData.users.find(u => u.socketId === socket.id).name
                 });
+                
+                // Update video badges (delayed to allow video elements to be created)
+                setTimeout(() => {
+                    if (window.videoManager) {
+                        window.videoManager.updateAllVideoBirthdayBadges();
+                    }
+                }, 1000);
             });
 
             socket.on('room-joined', (data) => {
@@ -1782,6 +2540,13 @@
                 sessionStorage.setItem('role', 'guest');
                 sessionStorage.setItem('action', 'joined'); // Change action so refresh works
 
+                // Use the room's cake type (set by host)
+                const serverCakeType = data.roomData.cakeType || 'classic';
+                console.log('🎂 Room has cake type:', serverCakeType);
+                if (typeof window.rebuildCake === 'function') {
+                    window.rebuildCake(serverCakeType);
+                }
+
                 updateConnectionStatus(true);
                 updateParticipantsList();
                 updateInstructions();
@@ -1792,6 +2557,13 @@
                     roomId: data.roomData.id,
                     userName: data.roomData.users.find(u => u.socketId === socket.id).name
                 });
+                
+                // Update video badges (delayed to allow video elements to be created)
+                setTimeout(() => {
+                    if (window.videoManager) {
+                        window.videoManager.updateAllVideoBirthdayBadges();
+                    }
+                }, 1000);
             });
 
             socket.on('user-joined', (data) => {
@@ -1799,6 +2571,11 @@
                 roomData = data.roomData;
                 window.roomData = data.roomData;
                 updateParticipantsList();
+                
+                // Update video badges (new user might have different state)
+                if (window.videoManager) {
+                    window.videoManager.updateAllVideoBirthdayBadges();
+                }
             });
 
             socket.on('user-left', (data) => {
@@ -1806,6 +2583,11 @@
                 roomData = data.roomData;
                 window.roomData = data.roomData;
                 updateParticipantsList();
+                
+                // Update video badges
+                if (window.videoManager) {
+                    window.videoManager.updateAllVideoBirthdayBadges();
+                }
             });
 
             socket.on('birthday-person-set', (data) => {
@@ -1814,53 +2596,88 @@
                 window.roomData = data.roomData;
                 updateParticipantsList();
                 updateInstructions();
+                
+                // Update birthday badges on videos
+                if (window.videoManager) {
+                    window.videoManager.updateAllVideoBirthdayBadges();
+                }
+            });
+
+            // Handle cake type changes (host selected a different cake)
+            socket.on('cake-type-set', (data) => {
+                console.log('🎂 Cake type set by host:', data.cakeType);
+                selectedCake = data.cakeType;
+                window.selectedCake = data.cakeType;
+                sessionStorage.setItem('selectedCake', data.cakeType);
+                
+                // Rebuild cake with the new type for all participants
+                if (typeof window.rebuildCake === 'function') {
+                    window.rebuildCake(data.cakeType);
+                }
             });
 
             socket.on('candle-blown', (data) => {
                 console.log('🎊 ========== CANDLE BLOWN EVENT RECEIVED ==========');
                 console.log('📥 Event data:', data);
                 console.log('👤 Blown by:', data.blownBy);
-                console.log('🪟 window.candleSystem exists:', !!window.candleSystem);
-                console.log('🔥 window.originalExtinguishFlame type:', typeof window.originalExtinguishFlame);
-                console.log('🔥 window.originalExtinguishFlame value:', window.originalExtinguishFlame);
+                console.log('🕯️ Candles:', data.candlesBlown, '/', data.totalCandles, 'All blown:', data.allBlown);
 
                 roomData = data.roomData;
                 window.roomData = data.roomData;
 
-                // Trigger celebration for everyone (regardless of current state)
+                // Blow out ONE candle for everyone
                 if (window.candleSystem) {
-                    console.log('✅ candleSystem exists, proceeding with celebration');
-                    window.candleSystem.isLit = false;
-
-                    // Play birthday song
-                    playBirthdaySong();
-
-                    // Call the ORIGINAL extinguishFlame function (not our multiplayer override)
+                    // Call the ORIGINAL extinguishFlame function (blows one candle)
                     if (typeof window.originalExtinguishFlame === 'function') {
-                        console.log('🔥 Calling window.originalExtinguishFlame()...');
-                        try {
-                            window.originalExtinguishFlame();
-                            console.log('✅ originalExtinguishFlame executed successfully');
-                        } catch (error) {
-                            console.error('❌ Error executing originalExtinguishFlame:', error);
-                        }
-                    } else {
-                        console.error('❌ window.originalExtinguishFlame is not a function!');
+                        console.log('🔥 Calling window.originalExtinguishFlame() - one candle...');
+                        window.originalExtinguishFlame();
                     }
 
                     const blownByUser = roomData.users.find(u => u.socketId === data.blownBy);
-                    if (blownByUser) {
-                        console.log('📝 Setting status text for user:', blownByUser.name);
-                        window.candleSystem.statusText.textContent = `🎉 ${blownByUser.name} blew out the candle!`;
-                    }
+                    
+                    // Reset detection state for everyone
+                    window.candleSystem.blowConfidence = 0;
+                    window.candleSystem.audioConfidence = 0;
+                    window.candleSystem.quickBlowDetected = false;
+                    
+                    // Use server's allBlown flag for reliable state
+                    if (data.allBlown) {
+                        // All candles blown - celebration time!
+                        console.log('🎉 All candles blown! Celebration time!');
+                        window.candleSystem.isLit = false;
+                        window.candleSystem.isBlowDetectionActive = false;
+                        
+                        if (blownByUser) {
+                            window.candleSystem.statusText.textContent = `🎉 ${blownByUser.name} blew out all the candles!`;
+                        }
 
-                    // Show reset button only for host
-                    if (roomData.host === mySocketId) {
-                        console.log('👑 I am host, showing reset button');
-                        setTimeout(() => {
-                            window.candleSystem.resetBtn.style.display = 'block';
-                        }, 800);
+                        // Show reset button only for host
+                        if (roomData.host === mySocketId) {
+                            setTimeout(() => {
+                                window.candleSystem.resetBtn.style.display = 'block';
+                            }, 800);
+                        }
+                    } else {
+                        // More candles to go
+                        const candlesRemaining = data.totalCandles - data.candlesBlown;
+                        if (blownByUser) {
+                            window.candleSystem.statusText.textContent = `🕯️ ${candlesRemaining} candle${candlesRemaining > 1 ? 's' : ''} left! Keep blowing!`;
+                        }
+                        
+                        // Re-enable detection for birthday person after a brief pause
+                        if (data.blownBy === mySocketId) {
+                            console.log('🕯️ I am birthday person - re-enabling detection for next candle...');
+                            setTimeout(() => {
+                                if (window.candleSystem.isLit) {
+                                    window.candleSystem.isBlowDetectionActive = true;
+                                    console.log('✅ Blow detection re-enabled for next candle!');
+                                }
+                            }, 800);
+                        }
                     }
+                    
+                    // Immediately disable to prevent double-triggers
+                    window.candleSystem.isBlowDetectionActive = false;
                 } else {
                     console.error('❌ window.candleSystem does not exist!');
                 }
@@ -1954,7 +2771,12 @@
             socket.on('countdown-tick', ({ number, text }) => {
                 console.log('⏱️ Countdown:', number, text);
                 const countdownNumber = document.getElementById('countdown-number');
-                const countdownText = document.getElementById('countdown-subtext');
+                const countdownText = document.getElementById('countdown-text');
+                
+                if (!countdownNumber || !countdownText) {
+                    console.error('❌ Countdown elements not found');
+                    return;
+                }
                 
                 if (text) {
                     countdownNumber.textContent = text;
@@ -2220,6 +3042,9 @@
                 birthdaySong.play().catch(err => console.log('Could not play birthday song:', err));
             }
         }
+        
+        // Expose to window for module script access
+        window.playBirthdaySong = playBirthdaySong;
 
         // ============================================
         // LIVEKIT VIDEO SYSTEM
@@ -2409,18 +3234,93 @@
                 const participantDiv = document.createElement('div');
                 participantDiv.className = 'video-participant';
                 participantDiv.id = `video-${identity}`;
+                participantDiv.dataset.identity = identity;
+                participantDiv.dataset.name = name.replace(' (You)', ''); // Store clean name for matching
 
                 if (isLocal) {
                     videoElement.style.transform = 'scaleX(-1)'; // Mirror local video
                 }
 
+                // Birthday badge (hidden by default)
+                const birthdayBadge = document.createElement('div');
+                birthdayBadge.className = 'birthday-badge';
+                birthdayBadge.innerHTML = '🎂';
+
                 const nameTag = document.createElement('div');
-                nameTag.className = 'participant-name';
+                nameTag.className = 'video-participant-name';
                 nameTag.textContent = name;
 
+                // Click hint for host (shows on hover)
+                const clickHint = document.createElement('div');
+                clickHint.className = 'video-click-hint';
+                clickHint.textContent = 'Click to make birthday person';
+
                 participantDiv.appendChild(videoElement);
+                participantDiv.appendChild(birthdayBadge);
                 participantDiv.appendChild(nameTag);
+                participantDiv.appendChild(clickHint);
                 this.videoContainer.appendChild(participantDiv);
+
+                // Set up click handler for host to select birthday person
+                this.updateVideoClickability(participantDiv);
+                
+                // Update birthday badge if this is the birthday person
+                this.updateAllVideoBirthdayBadges();
+            }
+
+            // Update whether a video is clickable (only for host)
+            updateVideoClickability(participantDiv) {
+                const identity = participantDiv.dataset.identity;
+                const participantName = participantDiv.dataset.name;
+                
+                // Only host can click, and can't select someone already selected
+                const isHost = roomData && roomData.host === mySocketId;
+                const user = roomData?.users?.find(u => u.name === participantName);
+                const isAlreadyBirthday = user && user.socketId === roomData?.birthdayPerson;
+                
+                if (isHost && !isAlreadyBirthday) {
+                    participantDiv.classList.add('clickable');
+                    participantDiv.onclick = () => {
+                        // Find socket ID by name
+                        if (roomData && roomData.users) {
+                            const targetUser = roomData.users.find(u => u.name === participantName);
+                            if (targetUser) {
+                                setBirthdayPerson(targetUser.socketId);
+                            }
+                        }
+                    };
+                } else {
+                    participantDiv.classList.remove('clickable');
+                    participantDiv.onclick = null;
+                }
+            }
+
+            // Update birthday badges on all video elements
+            updateAllVideoBirthdayBadges() {
+                if (!roomData) return;
+                
+                const birthdayUser = roomData.users?.find(u => u.socketId === roomData.birthdayPerson);
+                const birthdayName = birthdayUser?.name;
+                
+                // Update all video participants
+                const videoParticipants = document.querySelectorAll('.video-participant');
+                videoParticipants.forEach(participantDiv => {
+                    const badge = participantDiv.querySelector('.birthday-badge');
+                    const participantName = participantDiv.dataset.name;
+                    
+                    if (badge) {
+                        if (participantName === birthdayName) {
+                            badge.classList.add('visible');
+                            participantDiv.classList.add('birthday-person');
+                        } else {
+                            badge.classList.remove('visible');
+                            participantDiv.classList.remove('birthday-person');
+                        }
+                    }
+                    
+                    // Also update clickability
+                    this.updateVideoClickability(participantDiv);
+                });
             }
 
             removeParticipantElement(identity) {

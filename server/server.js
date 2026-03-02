@@ -111,6 +111,27 @@ io.on('connection', (socket) => {
     }
   });
 
+  // Event: Set Cake Type
+  socket.on('set-cake-type', ({ roomId, cakeType }) => {
+    const room = roomManager.getRoom(roomId);
+
+    // Only host can set cake type
+    if (!room || room.host !== socket.id) {
+      socket.emit('error', { message: 'Only host can set cake type' });
+      return;
+    }
+
+    room.cakeType = cakeType;
+    
+    // Notify all users in room
+    io.to(roomId).emit('cake-type-set', {
+      cakeType: cakeType,
+      roomData: roomManager.getRoomData(roomId)
+    });
+
+    console.log(`[Event] set-cake-type: ${cakeType} in ${roomId}`);
+  });
+
   // Event: Set Birthday Person
   socket.on('set-birthday-person', ({ roomId, targetSocketId }) => {
     const room = roomManager.getRoom(roomId);
@@ -193,7 +214,7 @@ io.on('connection', (socket) => {
     }, 3500);
   });
 
-  // Event: Blow Candle
+  // Event: Blow Candle (supports multiple candles)
   socket.on('blow-candle', ({ roomId }) => {
     const result = roomManager.blowCandle(roomId, socket.id);
 
@@ -201,10 +222,13 @@ io.on('connection', (socket) => {
       // Broadcast to ALL users in room (including sender)
       io.to(roomId).emit('candle-blown', {
         roomData: roomManager.getRoomData(roomId),
-        blownBy: socket.id
+        blownBy: socket.id,
+        candlesBlown: result.candlesBlown,
+        totalCandles: result.totalCandles,
+        allBlown: result.candlesBlown >= result.totalCandles
       });
 
-      console.log(`[Event] blow-candle: ${socket.id} in ${roomId}`);
+      console.log(`[Event] blow-candle: ${socket.id} in ${roomId} (${result.candlesBlown}/${result.totalCandles})`);
     } else {
       socket.emit('error', { message: result.error });
     }
