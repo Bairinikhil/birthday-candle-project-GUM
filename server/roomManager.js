@@ -11,18 +11,27 @@ class RoomManager {
   }
 
   // Create a new room
-  createRoom(hostSocketId, hostName) {
+  createRoom(hostSocketId, hostName, birthdayAge) {
     const roomId = this.generateRoomId();
+
+    // Dynamic candle count: use age if provided (capped 1-10), default 3
+    let candles = 3;
+    if (birthdayAge && !isNaN(birthdayAge)) {
+      const ageNum = parseInt(birthdayAge);
+      candles = Math.max(1, Math.min(10, ageNum <= 10 ? ageNum : Math.min(ageNum % 10 || 3, 10)));
+    }
 
     const room = {
       id: roomId,
       host: hostSocketId,
       users: new Map(), // socketId -> user object
       birthdayPerson: null,
+      birthdayAge: birthdayAge && !isNaN(birthdayAge) ? parseInt(birthdayAge) : null,
       candleBlown: false,      // True when ALL candles are blown
       candlesBlown: 0,         // Number of candles blown so far
-      totalCandles: 3,         // Total candles on the cake
+      totalCandles: candles,   // Dynamic based on age
       cakeType: 'classic',     // Selected cake design
+      setupStage: 'story',     // Visual story phase: 'story' | 'ready'
       createdAt: Date.now()
     };
 
@@ -107,7 +116,8 @@ class RoomManager {
     return { success: true, room };
   }
 
-  // Mark a candle as blown (supports multiple candles)
+  // Mark candles as blown — each blow extinguishes multiple candles
+  // so total blows needed is max 2 (<=6 candles) or 3 (>6 candles)
   blowCandle(roomId, socketId) {
     const room = this.rooms.get(roomId);
 
@@ -119,23 +129,26 @@ class RoomManager {
       return { success: false, error: 'Only birthday person can blow candles' };
     }
 
-    // Check if ALL candles already blown
     if (room.candlesBlown >= room.totalCandles) {
       return { success: false, error: 'All candles already blown' };
     }
 
-    // Blow one candle
-    room.candlesBlown += 1;
-    
-    // Check if all candles are now blown
+    // Calculate how many candles one blow extinguishes
+    const maxBlows = room.totalCandles > 6 ? 3 : 2;
+    const perBlow = Math.ceil(room.totalCandles / maxBlows);
+    const remaining = room.totalCandles - room.candlesBlown;
+    const blownThisTime = Math.min(perBlow, remaining);
+
+    room.candlesBlown += blownThisTime;
+
     if (room.candlesBlown >= room.totalCandles) {
-      room.candleBlown = true; // All candles blown
+      room.candleBlown = true;
       console.log(`[All Candles Blown] by ${room.users.get(socketId).name} in room ${roomId}`);
     } else {
-      console.log(`[Candle ${room.candlesBlown}/${room.totalCandles} Blown] by ${room.users.get(socketId).name} in room ${roomId}`);
+      console.log(`[Candle ${room.candlesBlown}/${room.totalCandles} Blown] (${blownThisTime} this blow) by ${room.users.get(socketId).name} in room ${roomId}`);
     }
-    
-    return { success: true, room, candlesBlown: room.candlesBlown, totalCandles: room.totalCandles };
+
+    return { success: true, room, candlesBlown: room.candlesBlown, totalCandles: room.totalCandles, blownThisTime };
   }
 
   // Reset candle state
@@ -175,10 +188,12 @@ class RoomManager {
       host: room.host,
       users: Array.from(room.users.values()),
       birthdayPerson: room.birthdayPerson,
+      birthdayAge: room.birthdayAge,
       candleBlown: room.candleBlown,
       candlesBlown: room.candlesBlown,
       totalCandles: room.totalCandles,
-      cakeType: room.cakeType
+      cakeType: room.cakeType,
+      setupStage: room.setupStage
     };
   }
 }

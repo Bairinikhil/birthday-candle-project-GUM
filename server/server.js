@@ -47,8 +47,8 @@ io.on('connection', (socket) => {
   console.log(`[Connected] Socket ${socket.id}`);
 
   // Event: Create Room
-  socket.on('create-room', ({ userName }) => {
-    const room = roomManager.createRoom(socket.id, userName);
+  socket.on('create-room', ({ userName, birthdayAge }) => {
+    const room = roomManager.createRoom(socket.id, userName, birthdayAge);
     socket.join(room.id);
 
     socket.emit('room-created', {
@@ -109,6 +109,25 @@ io.on('connection', (socket) => {
       console.error('❌ Error generating LiveKit token:', error);
       socket.emit('error', { message: 'Failed to generate video token' });
     }
+  });
+
+  // Event: Update Setup Stage
+  socket.on('update-setup-stage', ({ roomId, stage }) => {
+    const room = roomManager.getRoom(roomId);
+
+    if (!room || room.host !== socket.id) {
+      socket.emit('error', { message: 'Only host can update setup stage' });
+      return;
+    }
+
+    room.setupStage = stage;
+
+    io.to(roomId).emit('setup-stage-updated', {
+      stage,
+      roomData: roomManager.getRoomData(roomId)
+    });
+
+    console.log(`[Event] update-setup-stage: ${stage} in ${roomId}`);
   });
 
   // Event: Set Cake Type
@@ -225,6 +244,7 @@ io.on('connection', (socket) => {
         blownBy: socket.id,
         candlesBlown: result.candlesBlown,
         totalCandles: result.totalCandles,
+        blownThisTime: result.blownThisTime,
         allBlown: result.candlesBlown >= result.totalCandles
       });
 

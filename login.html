@@ -148,8 +148,15 @@
       );
     };
 
+    const CakeIcon = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="absolute left-4 top-1/2 -translate-y-1/2 text-[#FFD700]">
+        <path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"/><path d="M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"/><path d="M2 21h20"/><path d="M7 8v3"/><path d="M12 8v3"/><path d="M17 8v3"/><path d="M7 4h.01"/><path d="M12 4h.01"/><path d="M17 4h.01"/>
+      </svg>
+    );
+
     const LoginPage = () => {
       const [name, setName] = useState('');
+      const [age, setAge] = useState('');
       const [roomCode, setRoomCode] = useState('');
       const [error, setError] = useState('');
 
@@ -172,6 +179,8 @@
         setError('');
         sessionStorage.setItem('userName', trimmed);
         sessionStorage.setItem('action', 'create');
+        if (age.trim()) sessionStorage.setItem('birthdayAge', age.trim());
+        else sessionStorage.removeItem('birthdayAge');
         sessionStorage.removeItem('roomId');
         window.location.href = 'room.html';
       };
@@ -185,6 +194,8 @@
         sessionStorage.setItem('userName', trimmed);
         sessionStorage.setItem('roomId', code);
         sessionStorage.setItem('action', 'join');
+        if (age.trim()) sessionStorage.setItem('birthdayAge', age.trim());
+        else sessionStorage.removeItem('birthdayAge');
         window.location.href = 'room.html';
       };
 
@@ -242,7 +253,22 @@
               </div>
 
               <div className="relative group">
-                <label className="block text-[10px] font-bold text-gray-400 ml-4 mb-1 uppercase tracking-widest">Party Code</label>
+                <label className="block text-[10px] font-bold text-gray-400 ml-4 mb-1 uppercase tracking-widest">Birthday Age <span className="text-gray-300">(Optional)</span></label>
+                <div className="relative">
+                  <CakeIcon />
+                  <input 
+                    value={age}
+                    onChange={(e) => setAge(e.target.value.replace(/\D/g, '').slice(0, 3))}
+                    type="text"
+                    inputMode="numeric"
+                    placeholder="e.g. 25" 
+                    className="w-full pl-12 pr-4 py-4 rounded-2xl border-2 border-gray-100 bg-white text-gray-700 font-medium focus:outline-none focus:ring-4 focus:ring-yellow-50 focus:border-[#FFD700] transition-all placeholder:text-gray-300"
+                  />
+                </div>
+              </div>
+
+              <div className="relative group">
+                <label className="block text-[10px] font-bold text-gray-400 ml-4 mb-1 uppercase tracking-widest">Party Code <span className="text-gray-300">(Optional)</span></label>
                 <div className="relative">
                   <KeyIcon />
                   <input 
