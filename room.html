@@ -218,6 +218,92 @@
             }
         }
 
+        /* Party phase banner — shared status for everyone */
+        .party-phase-banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 9990;
+            display: none;
+            justify-content: center;
+            padding: 10px 16px;
+            background: linear-gradient(180deg, rgba(74, 48, 112, 0.95) 0%, rgba(90, 60, 130, 0.92) 100%);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
+            pointer-events: none;
+            font-family: 'Quicksand', 'Segoe UI', sans-serif;
+        }
+        body[data-stage="room"] .party-phase-banner.visible {
+            display: flex;
+        }
+        .party-phase-inner {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            max-width: min(720px, 96vw);
+        }
+        .party-phase-icon {
+            font-size: 1.5rem;
+            line-height: 1.2;
+            flex-shrink: 0;
+        }
+        .party-phase-text {
+            flex: 1;
+            min-width: 0;
+        }
+        .party-phase-title {
+            font-size: clamp(0.95rem, 2.8vw, 1.1rem);
+            font-weight: 700;
+            color: #fff;
+            line-height: 1.35;
+        }
+        .party-phase-sub {
+            font-size: clamp(0.8rem, 2.2vw, 0.95rem);
+            color: rgba(255, 255, 255, 0.82);
+            margin-top: 4px;
+            line-height: 1.4;
+        }
+        .blow-window-track {
+            margin-top: 8px;
+            height: 5px;
+            border-radius: 3px;
+            background: rgba(255, 255, 255, 0.2);
+            overflow: hidden;
+            max-width: 280px;
+        }
+        .blow-window-fill {
+            height: 100%;
+            width: 100%;
+            border-radius: 3px;
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            transition: width 0.08s linear;
+        }
+
+        .birthday-turn-overlay {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            background: linear-gradient(180deg, transparent 35%, rgba(0, 0, 0, 0.78));
+            display: none;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            padding: 8px 10px 14px;
+            color: #ffd700;
+            font-family: 'Quicksand', 'Segoe UI', sans-serif;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.25;
+            pointer-events: none;
+            z-index: 6;
+        }
+        .video-participant.show-birthday-turn-overlay .birthday-turn-overlay {
+            display: flex;
+        }
+
         /* Hidden video element for camera feed */
         #video {
             display: none;
@@ -259,215 +345,309 @@
             position: fixed;
             top: 20px;
             left: 20px;
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(12px);
-            padding: 16px;
-            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            padding: 10px 12px;
+            border-radius: 14px;
             z-index: 100;
             pointer-events: all;
-            border: 1px solid rgba(0, 0, 0, 0.08);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            border: 1px solid rgba(74, 48, 112, 0.1);
+            box-shadow: 0 4px 18px rgba(74, 48, 112, 0.08);
             opacity: 0;
+            max-width: min(220px, 42vw);
+            font-family: 'Quicksand', 'Segoe UI', sans-serif;
         }
         body[data-stage="room"] .room-info {
             animation: panel-bounce-left 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s forwards;
         }
 
+        body.phase-banner-on .room-info,
+        body.phase-banner-on .participants {
+            top: 56px;
+        }
+
+        .room-info-label {
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: rgba(74, 48, 112, 0.55);
+            margin-bottom: 4px;
+        }
+
         .room-code {
-            font-size: 1.5em;
-            font-weight: bold;
-            color: #e8590c;
-            margin-bottom: 5px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            color: #4a3070;
+            margin-bottom: 2px;
+            font-variant-numeric: tabular-nums;
         }
 
         .room-subtitle {
-            font-size: 0.9em;
+            font-size: 0.72rem;
             color: #888;
-            margin-bottom: 10px;
-        }
-
-        .copy-btn {
-            padding: 8px 16px;
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 0.9em;
-            margin-top: 10px;
-            transition: transform 0.2s;
-        }
-
-        .copy-btn:hover {
-            transform: scale(1.05);
-        }
-
-        .leave-btn {
-            padding: 8px 16px;
-            background: linear-gradient(135deg, #f44336 0%, #e91e63 100%);
-            color: white;
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 0.9em;
-            margin-top: 10px;
-            margin-left: 8px;
-            transition: transform 0.2s;
-        }
-
-        .leave-btn:hover {
-            transform: scale(1.05);
+            line-height: 1.3;
+            margin-bottom: 8px;
         }
 
         .room-actions {
             display: flex;
-            gap: 5px;
+            gap: 6px;
+            margin-top: 2px;
         }
 
-        .connection-status {
-            display: flex;
+        .room-action-btn {
+            flex: 1;
+            min-width: 0;
+            display: inline-flex;
             align-items: center;
-            gap: 8px;
-            margin: 10px 0;
-            padding: 8px 12px;
-            background: rgba(0, 0, 0, 0.04);
-            border-radius: 8px;
+            justify-content: center;
+            gap: 5px;
+            padding: 6px 8px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #fff;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
         }
 
-        .status-dot {
-            width: 10px;
-            height: 10px;
-            border-radius: 50%;
-            animation: pulse 2s infinite;
+        .room-action-btn svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+            opacity: 0.95;
         }
 
-        .status-dot.connected {
-            background: #4caf50;
-            box-shadow: 0 0 10px #4caf50;
+        .room-action-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(74, 48, 112, 0.15);
         }
 
-        .status-dot.disconnected {
-            background: #f44336;
-            box-shadow: 0 0 10px #f44336;
-            animation: none;
+        .room-action-btn:active {
+            transform: translateY(0);
         }
 
-        .connection-status .status-text {
-            font-size: 0.9em;
-            color: #555;
+        .copy-btn {
+            background: linear-gradient(145deg, #6bb8ff 0%, #4a9fe8 100%);
+            border: 1px solid rgba(255, 255, 255, 0.35);
         }
 
-        @keyframes pulse {
-            0%, 100% {
-                opacity: 1;
-            }
-            50% {
-                opacity: 0.5;
-            }
+        .leave-btn {
+            background: linear-gradient(145deg, #e86b7a 0%, #c6285c 100%);
+            border: 1px solid rgba(255, 255, 255, 0.25);
         }
 
         .participants {
             position: fixed;
             top: 20px;
             right: 20px;
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(12px);
-            padding: 16px;
-            border-radius: 18px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(14px);
+            padding: 10px 12px;
+            border-radius: 14px;
             z-index: 100;
             pointer-events: all;
-            border: 1px solid rgba(0, 0, 0, 0.08);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-            max-width: 250px;
+            border: 1px solid rgba(74, 48, 112, 0.1);
+            box-shadow: 0 4px 18px rgba(74, 48, 112, 0.08);
+            max-width: min(220px, 42vw);
             opacity: 0;
+            font-family: 'Quicksand', 'Segoe UI', sans-serif;
         }
         body[data-stage="room"] .participants {
             animation: panel-bounce-right 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.25s forwards;
         }
 
-        .participants h3 {
-            margin-bottom: 15px;
-            font-size: 1.1em;
-            color: #e8590c;
+        .participants-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .participants-header-icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            color: rgba(74, 48, 112, 0.75);
+        }
+
+        .participants-header-text {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+
+        .participants-title {
+            font-size: 0.65rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: rgba(74, 48, 112, 0.55);
+        }
+
+        .participants-count {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #4a3070;
+            font-variant-numeric: tabular-nums;
         }
 
         .participant-list {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 6px;
         }
 
         .participant {
-            padding: 12px;
-            background: rgba(0, 0, 0, 0.04);
+            padding: 7px 9px;
+            background: rgba(74, 48, 112, 0.04);
             border-radius: 10px;
             display: flex;
             align-items: center;
-            gap: 10px;
-            transition: all 0.3s;
-            border: 2px solid transparent;
-            color: #444;
+            justify-content: space-between;
+            gap: 8px;
+            transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+            border: 1px solid transparent;
+            color: #3d3d3d;
+        }
+
+        .participant-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .participant-name {
+            flex: 1;
+            min-width: 0;
+            font-weight: 700;
+            font-size: 0.8rem;
+            line-height: 1.25;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .participant-badges {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .participant-badge-icon {
+            width: 15px;
+            height: 15px;
+            flex-shrink: 0;
+        }
+
+        .participant-badge-icon--host {
+            color: #c9a227;
+        }
+
+        .participant-badge-icon--birthday {
+            color: #e8590c;
         }
 
         .participant.selectable {
             cursor: pointer;
         }
 
-        .participant.selectable:hover {
-            background: rgba(232, 89, 12, 0.12);
-            border-color: rgba(232, 89, 12, 0.3);
+        .participant.selectable:hover,
+        .participant.selectable.gold-halo {
+            background: rgba(255, 215, 0, 0.1);
+            border-color: rgba(255, 200, 0, 0.45);
+            box-shadow: 0 0 0 1px rgba(255, 200, 0, 0.25);
         }
 
-        .participant:hover {
-            background: rgba(0, 0, 0, 0.08);
+        .participant:hover:not(.selectable) {
+            background: rgba(74, 48, 112, 0.06);
         }
 
         .participant.birthday-person {
-            background: linear-gradient(135deg, rgba(255, 215, 0, 0.2), rgba(255, 165, 0, 0.15));
-            border-color: #e8590c;
+            background: linear-gradient(135deg, rgba(255, 215, 0, 0.14), rgba(255, 165, 0, 0.1));
+            border-color: rgba(232, 89, 12, 0.35);
             animation: glow 2s ease-in-out infinite;
         }
 
         .participant.me {
-            border-color: #4facfe;
-        }
-
-        .participant.host {
-            position: relative;
-        }
-
-        .participant.host::after {
-            content: '👑';
-            position: absolute;
-            right: 10px;
-            font-size: 1.2em;
-        }
-
-        .participant-name {
-            flex: 1;
-            font-weight: bold;
-        }
-
-        .participant-role {
-            font-size: 0.8em;
-            color: #999;
+            border-left: 3px solid #6bb8ff;
+            padding-left: 7px;
         }
 
         @keyframes glow {
             0%, 100% {
-                box-shadow: 0 0 15px rgba(232, 89, 12, 0.25);
+                box-shadow: 0 0 0 1px rgba(232, 89, 12, 0.15);
             }
             50% {
-                box-shadow: 0 0 25px rgba(232, 89, 12, 0.4);
+                box-shadow: 0 0 0 1px rgba(232, 89, 12, 0.35);
             }
         }
 
         .host-controls {
-            margin-top: 15px;
-            padding-top: 15px;
-            border-top: 1px solid rgba(0, 0, 0, 0.1);
-            font-size: 0.9em;
-            color: #888;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(74, 48, 112, 0.08);
+        }
+
+        .host-controls-hint {
+            margin: 0 0 8px 0;
+            font-size: 0.68rem;
+            line-height: 1.4;
+            color: #777;
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+        }
+
+        .host-controls-hint-icon {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+            margin-top: 2px;
+            color: rgba(74, 48, 112, 0.55);
+        }
+
+        .host-start-countdown-btn {
+            margin-top: 0;
+            width: 100%;
+            padding: 7px 10px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            font-family: 'Quicksand', 'Segoe UI', sans-serif;
+            color: #fff;
+            background: linear-gradient(145deg, #6a4a9e 0%, #4a3070 100%);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 10px;
+            cursor: pointer;
+            pointer-events: all;
+            box-shadow: 0 2px 10px rgba(74, 48, 112, 0.22);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .host-start-countdown-btn .host-start-icon {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+            opacity: 0.95;
+        }
+
+        .host-start-countdown-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 14px rgba(74, 48, 112, 0.3);
         }
 
         /* Video Chat — Circular bubbles scattered around the cake */
@@ -498,10 +678,10 @@
             height: 150px;
             border-radius: 50%;
             overflow: visible;
-            transition: top 0.6s cubic-bezier(0.34, 1.2, 0.64, 1),
-                        left 0.6s cubic-bezier(0.34, 1.2, 0.64, 1),
-                        width 0.6s cubic-bezier(0.34, 1.2, 0.64, 1),
-                        height 0.6s cubic-bezier(0.34, 1.2, 0.64, 1),
+            transition: top 0.8s cubic-bezier(0.22, 1.2, 0.36, 1),
+                        left 0.8s cubic-bezier(0.22, 1.2, 0.36, 1),
+                        width 0.7s cubic-bezier(0.22, 1.2, 0.36, 1),
+                        height 0.7s cubic-bezier(0.22, 1.2, 0.36, 1),
                         transform 0.3s ease,
                         box-shadow 0.3s ease;
             animation: bubble-pop-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
@@ -520,19 +700,25 @@
             background: #eee;
             border: 4px solid #fff;
             box-shadow: 0 4px 16px rgba(0,0,0,0.15), 0 0 0 2px rgba(232, 89, 12, 0.2);
-            transition: border 0.4s ease, box-shadow 0.4s ease;
+            transition: border-color 0.35s ease, border-width 0.35s ease, box-shadow 0.35s ease;
         }
 
         .video-participant.clickable {
             cursor: pointer;
         }
 
-        .video-participant.clickable:hover {
+        .video-participant.clickable:hover,
+        .video-participant.clickable.gold-halo {
             transform: scale(1.1) !important;
             z-index: 20;
         }
-        .video-participant.clickable:hover .vid-inner {
-            box-shadow: 0 6px 24px rgba(232, 89, 12, 0.35), 0 0 0 3px rgba(232, 89, 12, 0.5);
+        .video-participant.clickable:hover .vid-inner,
+        .video-participant.clickable.gold-halo .vid-inner {
+            border-color: #ffd700;
+            box-shadow:
+                0 0 0 4px rgba(255, 215, 0, 0.6),
+                0 0 20px rgba(255, 200, 0, 0.35),
+                0 0 40px rgba(255, 180, 0, 0.15);
         }
 
         .video-participant.birthday-person {
@@ -625,97 +811,73 @@
             opacity: 1;
         }
 
-        /* Party Table Control Bar */
-        .party-control-bar {
+        /* Mic / camera — compact, bottom-right (avoids overlapping Ready button) */
+        .video-controls {
             position: fixed;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
+            bottom: 24px;
+            right: 24px;
             display: flex;
-            align-items: center;
-            gap: 16px;
-            padding: 10px 28px;
-            background: linear-gradient(180deg, rgba(255,255,255,0.92) 0%, rgba(255,248,240,0.95) 100%);
-            backdrop-filter: blur(12px);
-            border-radius: 22px 22px 0 0;
-            border: 1px solid rgba(0,0,0,0.06);
-            border-bottom: none;
-            box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
-            z-index: 101;
+            gap: 10px;
+            z-index: 102;
             pointer-events: all;
             opacity: 0;
         }
-        body[data-stage="room"] .party-control-bar {
+        body[data-stage="room"] .video-controls {
             animation: panel-bounce-up 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s forwards;
         }
 
-        .bar-indicator {
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            font-size: 0.8em;
-            color: #888;
-            font-family: 'Quicksand', sans-serif;
-            font-weight: 600;
-        }
-        .bar-indicator .bar-dot {
-            width: 8px; height: 8px;
-            border-radius: 50%;
-            background: #ccc;
-            transition: background 0.3s, box-shadow 0.3s;
-        }
-        .bar-indicator .bar-dot.active {
-            background: #4caf50;
-            box-shadow: 0 0 6px rgba(76,175,80,0.5);
-        }
-
-        .bar-divider {
-            width: 1px;
-            height: 24px;
-            background: rgba(0,0,0,0.1);
-        }
-
-        .bar-btn {
-            width: 42px;
-            height: 42px;
+        .control-btn {
+            width: 48px;
+            height: 48px;
             border-radius: 50%;
             border: none;
             cursor: pointer;
-            font-size: 18px;
-            transition: all 0.2s;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+            box-shadow: 0 2px 12px rgba(74, 48, 112, 0.12);
             display: flex;
             align-items: center;
             justify-content: center;
+            color: #fff;
         }
-        .bar-btn:hover {
+        .control-btn svg {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+        }
+        .control-btn .ctrl-icon-off {
+            display: none;
+        }
+        .control-btn:hover {
             transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            box-shadow: 0 4px 16px rgba(74, 48, 112, 0.2);
         }
-
-        .bar-btn.mic {
-            background: #4caf50;
-            color: white;
+        .control-btn.mic-btn {
+            background: linear-gradient(145deg, #5c9e6a 0%, #3d8b4e 100%);
+            border: 1px solid rgba(255, 255, 255, 0.25);
         }
-        .bar-btn.mic.muted {
-            background: #f44336;
+        .control-btn.mic-btn.muted {
+            background: linear-gradient(145deg, #e85a5a 0%, #c62828 100%);
+            border-color: rgba(255, 255, 255, 0.2);
         }
-        .bar-btn.camera {
-            background: #4facfe;
-            color: white;
+        .control-btn.mic-btn.muted .ctrl-icon-on {
+            display: none;
         }
-        .bar-btn.camera.off {
-            background: #999;
+        .control-btn.mic-btn.muted .ctrl-icon-off {
+            display: block;
         }
-
-        /* Hide old video controls — replaced by party bar */
-        .video-controls {
-            display: none !important;
+        .control-btn.camera-btn {
+            background: linear-gradient(145deg, #6bb8ff 0%, #4a9fe8 100%);
+            border: 1px solid rgba(255, 255, 255, 0.3);
         }
-
-        /* Hide old detection indicators — replaced by party bar */
-        .detection-indicators {
-            display: none !important;
+        .control-btn.camera-btn.off {
+            background: linear-gradient(145deg, #9e9e9e 0%, #757575 100%);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+        .control-btn.camera-btn.off .ctrl-icon-on {
+            display: none;
+        }
+        .control-btn.camera-btn.off .ctrl-icon-off {
+            display: block;
         }
 
         /* Idle character in corner */
@@ -800,51 +962,51 @@
             .room-info {
                 top: 10px;
                 left: 10px;
-                padding: 12px;
-                font-size: 0.85em;
-                max-width: calc(50% - 15px);
+                padding: 8px 10px;
+                max-width: min(200px, 46vw);
             }
 
             .room-code {
-                font-size: 1.2em;
+                font-size: 1rem;
             }
 
             .room-subtitle {
-                font-size: 0.8em;
+                font-size: 0.68rem;
+                margin-bottom: 6px;
             }
 
-            .room-actions {
-                flex-direction: column;
-                gap: 8px;
+            .room-action-btn {
+                padding: 5px 6px;
+                font-size: 0.68rem;
+                gap: 4px;
             }
 
-            .copy-btn, .leave-btn {
-                width: 100%;
-                margin: 0;
-                padding: 6px 12px;
-                font-size: 0.8em;
-            }
-
-            .connection-status {
-                padding: 6px 8px;
-                font-size: 0.8em;
+            .room-action-btn svg {
+                width: 12px;
+                height: 12px;
             }
 
             .participants {
                 top: 10px;
                 right: 10px;
-                padding: 12px;
-                font-size: 0.85em;
-                max-width: calc(50% - 15px);
+                padding: 8px 10px;
+                max-width: min(200px, 46vw);
             }
 
-            .participants h3 {
-                font-size: 1em;
+            .participants-title {
+                font-size: 0.6rem;
+            }
+
+            .participants-count {
+                font-size: 0.8rem;
             }
 
             .participant {
-                padding: 6px;
-                font-size: 0.8em;
+                padding: 6px 8px;
+            }
+
+            .participant-name {
+                font-size: 0.75rem;
             }
 
             .ui-overlay h1 {
@@ -895,23 +1057,17 @@
             }
 
             .video-controls {
-                bottom: 10px;
-                right: 10px;
+                bottom: 16px;
+                right: 12px;
                 gap: 8px;
             }
 
             .control-btn {
-                width: 45px;
-                height: 45px;
+                width: 44px;
+                height: 44px;
                 font-size: 18px;
             }
 
-            .party-control-bar {
-                padding: 8px 16px;
-                gap: 10px;
-            }
-            .bar-indicator { font-size: 0.7em; }
-            .bar-btn { width: 36px; height: 36px; font-size: 16px; }
             .idle-character { display: none !important; }
             .celebration-message { font-size: 2em; }
         }
@@ -979,190 +1135,175 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.95);
+            background: linear-gradient(165deg, #ede7f6 0%, #e8f4fd 42%, #fff5e6 100%);
             z-index: 25000;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 24px 16px;
             overflow-y: auto;
+            font-family: 'Quicksand', 'Segoe UI', sans-serif;
         }
 
         .cake-select-overlay.hidden {
             display: none;
         }
 
-        .cake-select-title {
-            font-size: 2.5em;
-            color: #ffd700;
-            margin-bottom: 10px;
-            text-align: center;
-            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        .cake-select-inner {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
         }
 
-        .cake-select-subtitle {
-            font-size: 1.2em;
-            color: rgba(255, 255, 255, 0.7);
-            margin-bottom: 40px;
+        .cake-select-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #4a3070;
+            margin: 0 0 18px;
             text-align: center;
+            letter-spacing: 0.02em;
         }
 
         .cake-cards-container {
             display: flex;
-            gap: 30px;
+            gap: 10px;
             flex-wrap: wrap;
             justify-content: center;
-            max-width: 1200px;
+            width: 100%;
         }
 
         .cake-card {
-            background: linear-gradient(145deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
-            border: 2px solid rgba(255, 255, 255, 0.2);
-            border-radius: 20px;
-            padding: 30px;
-            width: 320px;
+            flex: 1 1 100px;
+            min-width: 96px;
+            max-width: 130px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 2px solid rgba(74, 48, 112, 0.12);
+            border-radius: 14px;
+            padding: 14px 10px 12px;
             cursor: pointer;
-            transition: all 0.3s ease;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
             position: relative;
-            overflow: hidden;
+            box-shadow: 0 4px 16px rgba(74, 48, 112, 0.06);
         }
 
         .cake-card:hover {
-            transform: translateY(-10px);
-            border-color: #ffd700;
-            box-shadow: 0 20px 40px rgba(255, 215, 0, 0.2);
+            transform: translateY(-3px);
+            border-color: rgba(74, 48, 112, 0.25);
+            box-shadow: 0 8px 22px rgba(74, 48, 112, 0.1);
         }
 
         .cake-card.selected {
-            border-color: #4caf50;
-            box-shadow: 0 0 30px rgba(76, 175, 80, 0.4);
+            border-color: #4a3070;
+            box-shadow: 0 4px 20px rgba(74, 48, 112, 0.18);
         }
 
         .cake-card.selected::after {
-            content: '✓';
+            content: '';
             position: absolute;
-            top: 15px;
-            right: 15px;
-            background: #4caf50;
-            color: white;
-            width: 30px;
-            height: 30px;
+            top: 8px;
+            right: 8px;
+            width: 18px;
+            height: 18px;
             border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-weight: bold;
+            background-color: #4a3070;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+            background-size: 12px 12px;
+            background-position: center;
+            background-repeat: no-repeat;
         }
 
-        .cake-card-emoji {
-            font-size: 4em;
-            text-align: center;
-            margin-bottom: 15px;
+        .cake-card-thumb {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 8px;
+            background: rgba(74, 48, 112, 0.06);
+        }
+
+        .cake-card-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
 
         .cake-card-name {
-            font-size: 1.5em;
-            color: #fff;
+            font-size: 0.82rem;
+            color: #4a3070;
             text-align: center;
-            margin-bottom: 10px;
-            font-weight: bold;
-        }
-
-        .cake-card-tagline {
-            font-size: 1em;
-            color: #ffd700;
-            text-align: center;
-            margin-bottom: 15px;
-            font-style: italic;
-        }
-
-        .cake-card-description {
-            font-size: 0.95em;
-            color: rgba(255, 255, 255, 0.8);
-            text-align: center;
-            line-height: 1.5;
-            margin-bottom: 20px;
-        }
-
-        .cake-card-features {
-            list-style: none;
-            padding: 0;
+            font-weight: 700;
             margin: 0;
-        }
-
-        .cake-card-features li {
-            color: rgba(255, 255, 255, 0.7);
-            font-size: 0.9em;
-            padding: 5px 0;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-        }
-
-        .cake-card-features li:last-child {
-            border-bottom: none;
-        }
-
-        .cake-card-features li::before {
-            content: '✨ ';
+            letter-spacing: 0.03em;
         }
 
         .cake-select-btn {
-            margin-top: 40px;
-            padding: 18px 60px;
-            font-size: 1.3em;
-            background: linear-gradient(135deg, #ffd700 0%, #ff8c00 100%);
-            color: #000;
-            border: none;
-            border-radius: 40px;
+            margin-top: 22px;
+            padding: 10px 28px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            font-family: inherit;
+            background: linear-gradient(145deg, #6bb8ff 0%, #4a9fe8 100%);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 12px;
             cursor: pointer;
-            font-weight: bold;
-            transition: all 0.3s ease;
-            box-shadow: 0 6px 25px rgba(255, 215, 0, 0.4);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 4px 14px rgba(74, 159, 232, 0.3);
         }
 
         .cake-select-btn:hover {
-            transform: scale(1.05);
-            box-shadow: 0 10px 35px rgba(255, 215, 0, 0.6);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(74, 159, 232, 0.4);
         }
 
         .cake-select-btn:disabled {
-            background: #666;
+            background: #aaa;
             cursor: not-allowed;
             box-shadow: none;
+            border-color: transparent;
         }
 
         @media (max-width: 768px) {
             .cake-select-title {
-                font-size: 1.8em;
+                font-size: 1.1rem;
             }
             .cake-cards-container {
-                gap: 20px;
+                gap: 8px;
             }
             .cake-card {
-                width: 280px;
-                padding: 20px;
+                min-width: 88px;
+                padding: 12px 8px 10px;
             }
-            .cake-card-emoji {
-                font-size: 3em;
+            .cake-card-thumb {
+                border-radius: 8px;
+            }
+            .cake-card-name {
+                font-size: 0.75rem;
             }
         }
 
-        /* Custom Modal System */
+        /* Custom Modal System — matches room / participants cards */
         .custom-modal-overlay {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(8px);
+            background: rgba(74, 48, 112, 0.28);
+            backdrop-filter: blur(10px);
             display: flex;
             justify-content: center;
             align-items: center;
             z-index: 99999;
             opacity: 0;
-            transition: opacity 0.25s ease;
+            transition: opacity 0.22s ease;
             pointer-events: all;
+            padding: 16px;
+            box-sizing: border-box;
         }
 
         .custom-modal-overlay.visible {
@@ -1170,57 +1311,71 @@
         }
 
         .custom-modal {
-            background: linear-gradient(145deg, #1e1b3a 0%, #2a2550 50%, #1e1b3a 100%);
-            border: 1px solid rgba(255, 215, 0, 0.2);
-            border-radius: 20px;
-            padding: 32px 36px;
-            max-width: 420px;
-            width: 90%;
+            background: rgba(255, 255, 255, 0.96);
+            border: 1px solid rgba(74, 48, 112, 0.12);
+            border-radius: 14px;
+            padding: 16px 18px 14px;
+            max-width: min(300px, 100%);
+            width: 100%;
             text-align: center;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5),
-                        0 0 40px rgba(255, 215, 0, 0.08);
-            transform: scale(0.85) translateY(20px);
-            transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            font-family: 'Quicksand', 'Segoe UI', sans-serif;
+            box-shadow: 0 12px 40px rgba(74, 48, 112, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+            transform: scale(0.96) translateY(8px);
+            transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
         }
 
         .custom-modal-overlay.visible .custom-modal {
             transform: scale(1) translateY(0);
         }
 
-    
         .custom-modal-title {
-            font-size: 1.2em;
-            font-weight: 600;
-            color: #fff;
-            margin-bottom: 10px;
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #4a3070;
+            margin: 0 0 6px;
+            letter-spacing: 0.02em;
         }
 
         .custom-modal-message {
-            font-size: 0.95em;
-            color: rgba(255, 255, 255, 0.75);
-            line-height: 1.5;
-            margin-bottom: 24px;
+            font-size: 0.8rem;
+            color: #666;
+            line-height: 1.45;
+            margin: 0 0 14px;
         }
 
         .custom-modal-buttons {
             display: flex;
-            gap: 12px;
+            gap: 8px;
+            justify-content: stretch;
+        }
+
+        .custom-modal-buttons--single {
             justify-content: center;
         }
 
+        .custom-modal-buttons--single .custom-modal-btn {
+            flex: 0 1 auto;
+            min-width: 112px;
+            padding-left: 20px;
+            padding-right: 20px;
+        }
+
         .custom-modal-btn {
-            padding: 10px 28px;
+            flex: 1;
+            min-width: 0;
+            padding: 8px 12px;
             border: none;
-            border-radius: 12px;
-            font-size: 0.95em;
-            font-weight: 600;
+            border-radius: 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            font-family: inherit;
             cursor: pointer;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
             outline: none;
         }
 
         .custom-modal-btn:hover {
-            transform: translateY(-2px);
+            transform: translateY(-1px);
         }
 
         .custom-modal-btn:active {
@@ -1228,34 +1383,37 @@
         }
 
         .custom-modal-btn.primary {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            background: linear-gradient(145deg, #6bb8ff 0%, #4a9fe8 100%);
             color: #fff;
-            box-shadow: 0 4px 15px rgba(79, 172, 254, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            box-shadow: 0 2px 10px rgba(74, 159, 232, 0.25);
         }
 
         .custom-modal-btn.primary:hover {
-            box-shadow: 0 6px 20px rgba(79, 172, 254, 0.6);
+            box-shadow: 0 4px 14px rgba(74, 159, 232, 0.35);
         }
 
         .custom-modal-btn.danger {
-            background: linear-gradient(135deg, #f44336 0%, #e91e63 100%);
+            background: linear-gradient(145deg, #e86b7a 0%, #c6285c 100%);
             color: #fff;
-            box-shadow: 0 4px 15px rgba(244, 67, 54, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 2px 10px rgba(198, 40, 92, 0.2);
         }
 
         .custom-modal-btn.danger:hover {
-            box-shadow: 0 6px 20px rgba(244, 67, 54, 0.6);
+            box-shadow: 0 4px 14px rgba(198, 40, 92, 0.3);
         }
 
         .custom-modal-btn.secondary {
-            background: rgba(255, 255, 255, 0.1);
-            color: rgba(255, 255, 255, 0.8);
-            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.95);
+            color: #5a5a5a;
+            border: 1px solid rgba(74, 48, 112, 0.15);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
         }
 
         .custom-modal-btn.secondary:hover {
-            background: rgba(255, 255, 255, 0.15);
-            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.1);
+            background: rgba(74, 48, 112, 0.06);
+            color: #4a3070;
         }
         /* ============================================
            VISUAL STORY / SETUP STAGE
@@ -1670,6 +1828,19 @@
 </head>
 <body data-stage="story">
 
+    <div id="party-phase-banner" class="party-phase-banner" role="status" aria-live="polite">
+        <div class="party-phase-inner">
+            <span class="party-phase-icon" id="party-phase-icon">🎂</span>
+            <div class="party-phase-text">
+                <div class="party-phase-title" id="party-phase-title"></div>
+                <div class="party-phase-sub" id="party-phase-sub"></div>
+                <div class="blow-window-track" id="blow-window-track" style="display: none;">
+                    <div class="blow-window-fill" id="blow-window-fill"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ============================================
          VISUAL STORY / SETUP STAGE
          ============================================ -->
@@ -1787,84 +1958,83 @@
 
     <!-- Cake Selection Modal -->
     <div id="cake-select-overlay" class="cake-select-overlay hidden">
-        <h1 class="cake-select-title">🎂 Choose Your Cake</h1>
-        <p class="cake-select-subtitle">Pick the perfect cake for your celebration!</p>
-        
-        <div class="cake-cards-container">
-            <!-- Classic Birthday Cake -->
-            <div class="cake-card selected" data-cake="classic" onclick="selectCake('classic')">
-                <div class="cake-card-emoji">🎂</div>
-                <div class="cake-card-name">Classic Birthday</div>
-                <div class="cake-card-tagline">"The one that started it all"</div>
-                <div class="cake-card-description">
-                    A timeless two-tier masterpiece with rainbow sprinkles and dreamy pastel frosting. Pure birthday magic!
+        <div class="cake-select-inner">
+            <h2 class="cake-select-title">Pick your cake</h2>
+            <div class="cake-cards-container">
+                <div class="cake-card selected" data-cake="classic" onclick="selectCake('classic')" role="button" tabindex="0">
+                    <div class="cake-card-thumb">
+                        <img src="assets/cake-previews/vanilla.png" alt="Vanilla cake preview" width="128" height="128" loading="lazy" decoding="async">
+                    </div>
+                    <div class="cake-card-name">Vanilla</div>
                 </div>
-                <ul class="cake-card-features">
-                    <li>Two colorful tiers</li>
-                    <li>Rainbow confetti sprinkles</li>
-                    <li>Pink piped borders</li>
-                    <li>Sky blue & lemon yellow</li>
-                </ul>
-            </div>
-
-            <!-- Teal Dream Cake -->
-            <div class="cake-card" data-cake="teal" onclick="selectCake('teal')">
-                <div class="cake-card-emoji">🧁</div>
-                <div class="cake-card-name">Teal Dream</div>
-                <div class="cake-card-tagline">"Elegance meets fun"</div>
-                <div class="cake-card-description">
-                    A stunning turquoise showstopper with glossy gem-like toppings. Modern, sleek, and Instagram-worthy!
+                <div class="cake-card" data-cake="teal" onclick="selectCake('teal')" role="button" tabindex="0">
+                    <div class="cake-card-thumb">
+                        <img src="assets/cake-previews/mint.png" alt="Mint cake preview" width="128" height="128" loading="lazy" decoding="async">
+                    </div>
+                    <div class="cake-card-name">Mint</div>
                 </div>
-                <ul class="cake-card-features">
-                    <li>Smooth teal frosting</li>
-                    <li>Hot pink piped dollops</li>
-                    <li>Glossy jewel toppings</li>
-                    <li>Photorealistic shine</li>
-                </ul>
-            </div>
-
-            <!-- Chocolate Delight Cake -->
-            <div class="cake-card" data-cake="chocolate" onclick="selectCake('chocolate')">
-                <div class="cake-card-emoji">🍫</div>
-                <div class="cake-card-name">Chocolate Delight</div>
-                <div class="cake-card-tagline">"For the chocoholics"</div>
-                <div class="cake-card-description">
-                    Rich, decadent, and irresistible! Layers of chocolate perfection topped with ganache drizzle. Mmm!
+                <div class="cake-card" data-cake="chocolate" onclick="selectCake('chocolate')" role="button" tabindex="0">
+                    <div class="cake-card-thumb">
+                        <img src="assets/cake-previews/chocolate.png" alt="Chocolate cake preview" width="128" height="128" loading="lazy" decoding="async">
+                    </div>
+                    <div class="cake-card-name">Chocolate</div>
                 </div>
-                <ul class="cake-card-features">
-                    <li>Dark chocolate layers</li>
-                    <li>Creamy ganache drip</li>
-                    <li>Chocolate curls on top</li>
-                    <li>Golden accents</li>
-                </ul>
             </div>
+            <button type="button" id="cake-select-btn" class="cake-select-btn" onclick="confirmCakeSelection()">Continue</button>
         </div>
-
-        <button id="cake-select-btn" class="cake-select-btn" onclick="confirmCakeSelection()">
-            🎉 Let's Celebrate!
-        </button>
     </div>
 
     <!-- Room Info -->
     <div class="room-info">
+        <div class="room-info-label">Room code</div>
         <div class="room-code" id="roomCode">Loading...</div>
-        <div class="room-subtitle">Share this code with friends!</div>
-        <div class="connection-status" id="connection-status">
-            <span class="status-dot connected"></span>
-            <span class="status-text">Connected</span>
-        </div>
+        <div class="room-subtitle">Share with friends</div>
         <div class="room-actions">
-            <button class="copy-btn" onclick="copyRoomCode()">📋 Copy Code</button>
-            <button class="leave-btn" onclick="leaveRoom()">🚪 Leave Room</button>
+            <button type="button" class="room-action-btn copy-btn" id="copy-room-btn" onclick="copyRoomCode()" title="Copy code">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="8" y="8" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.75"/>
+                    <path d="M6 16H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                </svg>
+                <span class="room-action-label">Copy</span>
+            </button>
+            <button type="button" class="room-action-btn leave-btn" onclick="leaveRoom()" title="Leave room">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M10 17H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                    <path d="M15 15l4-3-4-3" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M19 12H9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                </svg>
+                <span class="room-action-label">Leave</span>
+            </button>
         </div>
     </div>
 
     <!-- Participants List -->
     <div class="participants">
-        <h3>🎉 Participants (<span id="participant-count">0</span>)</h3>
+        <div class="participants-header">
+            <svg class="participants-header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.75"/>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <div class="participants-header-text">
+                <span class="participants-title">Participants</span>
+                <span class="participants-count" id="participant-count">0</span>
+            </div>
+        </div>
         <div class="participant-list" id="participant-list"></div>
         <div class="host-controls" id="host-controls" style="display: none;">
-            👆 Click a participant's video or name to select birthday person
+            <p class="host-controls-hint">
+                <svg class="host-controls-hint-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M4 4l7.5 17 2.1-7.2L21 11.5 4 4z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+                </svg>
+                <span>Click a video bubble or name to choose the birthday person. You’ll confirm each pick.</span>
+            </p>
+            <button type="button" id="host-start-countdown-btn" class="host-start-countdown-btn" style="display: none;">
+                <svg class="host-start-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M8 5v14l11-7-11-7z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+                </svg>
+                <span class="host-start-label">Start countdown</span>
+            </button>
         </div>
     </div>
 
@@ -1910,18 +2080,30 @@
 
     <!-- Old video controls kept hidden for JS compatibility -->
     <div class="video-controls">
-        <button class="control-btn mic-btn" id="mic-toggle" title="Toggle Microphone">🎤</button>
-        <button class="control-btn camera-btn" id="camera-toggle" title="Toggle Camera">📹</button>
-    </div>
-
-    <!-- Party Table Control Bar -->
-    <div class="party-control-bar" id="party-control-bar">
-        <div class="bar-indicator" id="bar-face"><span class="bar-dot" id="bar-face-dot"></span> Face</div>
-        <div class="bar-indicator" id="bar-blow"><span class="bar-dot" id="bar-blow-dot"></span> Blow</div>
-        <div class="bar-indicator" id="bar-audio"><span class="bar-dot" id="bar-audio-dot"></span> Audio</div>
-        <div class="bar-divider"></div>
-        <button class="bar-btn mic" id="bar-mic" title="Toggle Mic" onclick="document.getElementById('mic-toggle').click()">🎤</button>
-        <button class="bar-btn camera" id="bar-camera" title="Toggle Camera" onclick="document.getElementById('camera-toggle').click()">📹</button>
+        <button type="button" class="control-btn mic-btn" id="mic-toggle" title="Toggle Microphone" aria-pressed="true">
+            <svg class="ctrl-icon-on" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M19 10v1a7 7 0 0 1-14 0v-1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                <path d="M12 18v3M9 21h6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+            <svg class="ctrl-icon-off" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M19 10v1a7 7 0 0 1-14 0v-1" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                <path d="M12 18v3M9 21h6" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+                <path d="m2 2 20 20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+        </button>
+        <button type="button" class="control-btn camera-btn" id="camera-toggle" title="Toggle Camera" aria-pressed="true">
+            <svg class="ctrl-icon-on" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M14.25 8.75h-8.5A1.75 1.75 0 0 0 4 10.5v5c0 .97.78 1.75 1.75 1.75h8.5c.97 0 1.75-.78 1.75-1.75v-5c0-.97-.78-1.75-1.75-1.75Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="m20.5 9.25-3.25 2.17v3.16l3.25 2.17V9.25Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg class="ctrl-icon-off" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M14.25 8.75h-8.5A1.75 1.75 0 0 0 4 10.5v5c0 .97.78 1.75 1.75 1.75h8.5c.97 0 1.75-.78 1.75-1.75v-5c0-.97-.78-1.75-1.75-1.75Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="m20.5 9.25-3.25 2.17v3.16l3.25 2.17V9.25Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="m2 2 20 20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+        </button>
     </div>
 
     <!-- Socket.io for multiplayer -->
@@ -3242,6 +3424,13 @@
         let mySocketId = null;
         let myRole = null;
 
+        let partyCountdownActive = false;
+        let blowWindowEndTime = 0;
+        let blowWindowExpireTimerId = null;
+        let blowWindowRafId = null;
+
+        const BLOW_DETECTION_MS = 15000;
+
         // Expose to window for access from CandleSystem
         window.roomData = null;
         window.mySocketId = null;
@@ -3534,6 +3723,9 @@
                 roomData = data.roomData;
                 window.roomData = data.roomData;
 
+                clearBlowWindowState();
+                syncPartyUX();
+
                 // Blow out multiple candles per blow event
                 const count = data.blownThisTime || 1;
                 if (window.candleSystem) {
@@ -3600,6 +3792,9 @@
                 roomData = data.roomData;
                 window.roomData = data.roomData;
 
+                partyCountdownActive = false;
+                clearBlowWindowState();
+
                 // Reset for everyone
                 if (window.candleSystem) {
                     console.log('✅ Resetting candle for everyone');
@@ -3631,6 +3826,7 @@
             socket.on('error', (data) => {
                 console.error('Socket error:', data);
                 showAlert('Error: ' + data.message, { icon: '❌', title: 'Error' });
+                resetReadyControls();
             });
 
             socket.on('disconnect', () => {
@@ -3657,22 +3853,31 @@
             
             socket.on('countdown-start', () => {
                 console.log('⏱️ ========== COUNTDOWN STARTING! ==========');
+                clearBlowWindowState();
+                partyCountdownActive = true;
+                syncPartyUX();
+
                 const overlay = document.getElementById('countdown-overlay');
                 const readyBtn = document.getElementById('ready-btn');
-                
+
                 if (overlay) {
                     overlay.style.display = 'flex';
                     console.log('✅ Overlay shown');
                 } else {
                     console.error('❌ Overlay element not found!');
                 }
-                
+
                 if (readyBtn) {
                     readyBtn.style.display = 'none';
                     readyBtn.disabled = false;
                     readyBtn.textContent = '🎂 Ready to Blow!';
                 }
-                
+
+                const hostStartBtn = document.getElementById('host-start-countdown-btn');
+                if (hostStartBtn) {
+                    hostStartBtn.disabled = false;
+                }
+
                 // Disable blow detection until countdown ends
                 if (window.candleSystem) {
                     window.candleSystem.isBlowDetectionActive = false;
@@ -3709,30 +3914,41 @@
 
             socket.on('countdown-end', () => {
                 console.log('⏱️ Countdown ended - BLOW DETECTION ACTIVE!');
+                partyCountdownActive = false;
+                syncPartyUX();
+
                 const overlay = document.getElementById('countdown-overlay');
-                
-                // Hide overlay after a brief moment
+
                 setTimeout(() => {
-                    overlay.style.display = 'none';
+                    if (overlay) overlay.style.display = 'none';
                 }, 500);
-                
-                // ENABLE blow detection NOW
+
+                blowWindowEndTime = Date.now() + BLOW_DETECTION_MS;
+                const track = document.getElementById('blow-window-track');
+                const fill = document.getElementById('blow-window-fill');
+                if (track) track.style.display = 'block';
+                if (fill) fill.style.width = '100%';
+                tickBlowWindowBar();
+                syncPartyUX();
+
                 if (window.candleSystem) {
                     window.candleSystem.isBlowDetectionActive = true;
                     window.candleSystem.blowConfidence = 0;
                     window.candleSystem.audioConfidence = 0;
                     console.log('💨 Blow detection is now ACTIVE!');
-                    
-                    // Auto-disable after 15 seconds if candle not blown
-                    setTimeout(() => {
-                        if (window.candleSystem && window.candleSystem.isLit) {
-                            window.candleSystem.isBlowDetectionActive = false;
-                            console.log('⏰ Blow detection window expired');
-                            // Show ready button again if still birthday person
-                            updateInstructions();
-                        }
-                    }, 15000);
                 }
+
+                if (blowWindowExpireTimerId) clearTimeout(blowWindowExpireTimerId);
+                blowWindowExpireTimerId = setTimeout(() => {
+                    blowWindowExpireTimerId = null;
+                    if (window.candleSystem && window.candleSystem.isLit) {
+                        window.candleSystem.isBlowDetectionActive = false;
+                        console.log('⏰ Blow detection window expired');
+                    }
+                    updateInstructions();
+                    clearBlowWindowState();
+                    syncPartyUX();
+                }, BLOW_DETECTION_MS);
             });
 
             // Override is already set up at the top of this script block
@@ -3745,37 +3961,13 @@
             if (readyBtn) {
                 readyBtn.addEventListener('click', function() {
                     console.log('🎂 Ready button clicked!');
-                    console.log('   roomData:', roomData);
-                    console.log('   mySocketId:', mySocketId);
-                    console.log('   birthdayPerson:', roomData?.birthdayPerson);
-                    console.log('   candleBlown:', roomData?.candleBlown);
-                    console.log('   socket connected:', socket?.connected);
-                    
-                    if (!roomData) {
-                        showAlert('Not connected to room yet. Please wait.', { icon: '⏳', title: 'Hold On' });
-                        return;
-                    }
-                    if (!socket || !socket.connected) {
-                        showAlert('Not connected to server. Please refresh.', { icon: '🔌', title: 'Disconnected' });
-                        return;
-                    }
-                    if (roomData.birthdayPerson !== mySocketId) {
-                        showAlert('You are not the birthday person!', { icon: '🎂', title: 'Not Your Turn' });
-                        return;
-                    }
-                    if (roomData.candleBlown) {
-                        showAlert('Candle already blown!', { icon: '🕯️', title: 'Already Done' });
-                        return;
-                    }
-                    
-                    // Visual feedback - disable button
                     readyBtn.disabled = true;
                     readyBtn.textContent = '⏳ Starting...';
-                    
-                    console.log('✅ Emitting ready-to-blow event to room:', roomData.id);
-                    socket.emit('ready-to-blow', { roomId: roomData.id });
-                    
-                    // Re-enable after a timeout in case something fails
+                    if (!emitReadyToBlow()) {
+                        readyBtn.disabled = false;
+                        readyBtn.textContent = '🎂 Ready to Blow!';
+                        return;
+                    }
                     setTimeout(() => {
                         if (readyBtn.disabled) {
                             readyBtn.disabled = false;
@@ -3784,6 +3976,32 @@
                     }, 5000);
                 });
                 console.log('✅ Ready button click handler registered');
+
+                const hostStartBtn = document.getElementById('host-start-countdown-btn');
+                if (hostStartBtn) {
+                    hostStartBtn.addEventListener('click', () => {
+                        const labelEl = hostStartBtn.querySelector('.host-start-label');
+                        const restoreLabel = () => {
+                            const bp = roomData?.birthdayPerson
+                                ? roomData.users.find((u) => u.socketId === roomData.birthdayPerson)
+                                : null;
+                            return bp ? `Start for ${bp.name}` : 'Start countdown';
+                        };
+                        hostStartBtn.disabled = true;
+                        if (labelEl) labelEl.textContent = 'Starting…';
+                        if (!emitReadyToBlow()) {
+                            hostStartBtn.disabled = false;
+                            if (labelEl) labelEl.textContent = restoreLabel();
+                            updateHostStartButton();
+                            return;
+                        }
+                        setTimeout(() => {
+                            if (hostStartBtn.disabled) {
+                                resetReadyControls();
+                            }
+                        }, 5000);
+                    });
+                }
             } else {
                 console.error('❌ Ready button not found!');
             }
@@ -3796,17 +4014,217 @@
                     socket.on('error', (data) => {
                         console.error('🔴 Socket error:', data);
                         showAlert('Server error: ' + (data.message || 'Unknown error'), { icon: '❌', title: 'Server Error' });
-                        
-                        // Re-enable ready button
-                        const readyBtn = document.getElementById('ready-btn');
-                        if (readyBtn) {
-                            readyBtn.disabled = false;
-                            readyBtn.textContent = '🎂 Ready to Blow!';
-                        }
+                        resetReadyControls();
                     });
                 }
             }, 2000);
         });
+
+        function clearBlowWindowState() {
+            blowWindowEndTime = 0;
+            if (blowWindowExpireTimerId) {
+                clearTimeout(blowWindowExpireTimerId);
+                blowWindowExpireTimerId = null;
+            }
+            if (blowWindowRafId) {
+                cancelAnimationFrame(blowWindowRafId);
+                blowWindowRafId = null;
+            }
+            const track = document.getElementById('blow-window-track');
+            const fill = document.getElementById('blow-window-fill');
+            if (track) track.style.display = 'none';
+            if (fill) fill.style.width = '100%';
+        }
+
+        function tickBlowWindowBar() {
+            if (!blowWindowEndTime) {
+                blowWindowRafId = null;
+                return;
+            }
+            const now = Date.now();
+            if (now >= blowWindowEndTime) {
+                blowWindowRafId = null;
+                syncPartyUX();
+                return;
+            }
+            const left = blowWindowEndTime - now;
+            const pct = (left / BLOW_DETECTION_MS) * 100;
+            const fill = document.getElementById('blow-window-fill');
+            if (fill) fill.style.width = pct + '%';
+            const subEl = document.getElementById('party-phase-sub');
+            if (subEl && roomData) {
+                const bp = roomData.users.find(u => u.socketId === roomData.birthdayPerson);
+                const bpName = bp ? bp.name : 'They';
+                const sec = Math.ceil(left / 1000);
+                if (roomData.birthdayPerson === mySocketId) {
+                    subEl.textContent = `You have ${sec}s — blow toward the camera!`;
+                } else {
+                    subEl.textContent = `${bpName} has ${sec}s — cheer them on!`;
+                }
+            }
+            blowWindowRafId = requestAnimationFrame(tickBlowWindowBar);
+        }
+
+        function updatePhaseBanner() {
+            const banner = document.getElementById('party-phase-banner');
+            const titleEl = document.getElementById('party-phase-title');
+            const subEl = document.getElementById('party-phase-sub');
+            const iconEl = document.getElementById('party-phase-icon');
+            const track = document.getElementById('blow-window-track');
+            if (!banner || !titleEl || !subEl || !iconEl) return;
+
+            const inRoom = document.body.dataset.stage === 'room';
+            document.body.classList.toggle('phase-banner-on', !!(inRoom && roomData));
+
+            if (!roomData || !inRoom) {
+                banner.classList.remove('visible');
+                return;
+            }
+
+            banner.classList.add('visible');
+
+            const bpUser = roomData.birthdayPerson
+                ? roomData.users.find(u => u.socketId === roomData.birthdayPerson)
+                : null;
+            const bpName = bpUser ? bpUser.name : 'Birthday star';
+            const imHost = roomData.host === mySocketId;
+            const imBirthday = roomData.birthdayPerson === mySocketId;
+            const guest = !imHost && !imBirthday;
+
+            if (!roomData.birthdayPerson) {
+                iconEl.textContent = '👑';
+                titleEl.textContent = imHost ? 'Your move: pick the birthday person' : 'Waiting on the host';
+                subEl.textContent = imHost
+                    ? 'Click someone’s video or name — you’ll confirm each choice.'
+                    : 'The host will choose who blows out the candles.';
+                if (track) track.style.display = 'none';
+                return;
+            }
+
+            if (roomData.candleBlown) {
+                iconEl.textContent = '🎉';
+                titleEl.textContent = 'Happy birthday!';
+                subEl.textContent = imHost
+                    ? 'Light the candles again when everyone is ready.'
+                    : 'What a celebration!';
+                if (track) track.style.display = 'none';
+                return;
+            }
+
+            if (partyCountdownActive) {
+                iconEl.textContent = '⏱️';
+                titleEl.textContent = 'Countdown';
+                subEl.textContent = guest
+                    ? `Watch the numbers — only ${bpName} blows on “BLOW!”`
+                    : imBirthday
+                        ? 'Everyone’s synced — get ready to blow on “BLOW!”'
+                        : `Only ${bpName} blows on “BLOW!” — help them get set.`;
+                if (track) track.style.display = 'none';
+                return;
+            }
+
+            if (blowWindowEndTime > Date.now()) {
+                iconEl.textContent = '💨';
+                titleEl.textContent = 'Blow window';
+                const sec = Math.ceil((blowWindowEndTime - Date.now()) / 1000);
+                subEl.textContent = imBirthday
+                    ? `You have ${sec}s — blow toward the camera!`
+                    : `${bpName} has ${sec}s — cheer them on!`;
+                if (track) track.style.display = 'block';
+                return;
+            }
+
+            if (roomData.candlesBlown > 0) {
+                iconEl.textContent = '🕯️';
+                titleEl.textContent = 'More candles to go';
+                subEl.textContent = imBirthday
+                    ? 'Blow again when the status line says you can — more candles left!'
+                    : guest
+                        ? `${bpName} still has candles — root for them!`
+                        : `${bpName} can keep blowing until every candle is out.`;
+                if (track) track.style.display = 'none';
+                return;
+            }
+
+            iconEl.textContent = '🎂';
+            titleEl.textContent = imBirthday ? 'You’re the birthday star' : `Waiting for ${bpName}`;
+            subEl.textContent = imBirthday
+                ? 'Tap “Ready to Blow” when you’re set — or ask the host to start the countdown for you.'
+                : imHost
+                    ? `Tell ${bpName} to tap Ready, or use “Start countdown” below for them.`
+                    : `${bpName} starts the countdown when they’re ready — you’ll all see 3…2…1…`;
+            if (track) track.style.display = 'none';
+        }
+
+        function updateBirthdayTurnOverlays() {
+            document.querySelectorAll('.video-participant').forEach(el => {
+                el.classList.remove('show-birthday-turn-overlay');
+            });
+            if (!roomData || !roomData.birthdayPerson || roomData.candleBlown) return;
+            if (document.body.dataset.stage !== 'room') return;
+
+            const birthdayUser = roomData.users.find(u => u.socketId === roomData.birthdayPerson);
+            if (!birthdayUser) return;
+            const birthdayName = birthdayUser.name;
+
+            const tile = Array.from(document.querySelectorAll('.video-participant')).find(
+                (p) => p.dataset.name === birthdayName
+            );
+            if (!tile) return;
+
+            if (roomData.birthdayPerson !== mySocketId) return;
+
+            const overlay = tile.querySelector('.birthday-turn-overlay');
+            if (!overlay) return;
+
+            if (partyCountdownActive) return;
+
+            let msg = '';
+            if (blowWindowEndTime > Date.now()) {
+                msg = 'Blow toward the camera!';
+            } else if (roomData.candlesBlown > 0) {
+                msg = 'More candles — blow when detection is on!';
+            } else {
+                msg = 'Your turn! Tap “Ready to Blow” below (or ask the host to start).';
+            }
+            overlay.textContent = msg;
+            tile.classList.add('show-birthday-turn-overlay');
+        }
+
+        function updateHostStartButton() {
+            const btn = document.getElementById('host-start-countdown-btn');
+            if (!btn || !roomData) return;
+
+            const imHost = roomData.host === mySocketId;
+            const bp = roomData.birthdayPerson;
+            const bpUser = bp ? roomData.users.find(u => u.socketId === bp) : null;
+            const bpName = bpUser ? bpUser.name : '';
+
+            const inBlowWindow = blowWindowEndTime > Date.now();
+            const show =
+                imHost &&
+                bp &&
+                !roomData.candleBlown &&
+                mySocketId !== bp &&
+                !partyCountdownActive &&
+                !inBlowWindow;
+
+            const label = btn.querySelector('.host-start-label');
+            if (show) {
+                btn.style.display = 'flex';
+                if (label) label.textContent = bpName ? `Start for ${bpName}` : 'Start countdown';
+            } else {
+                btn.style.display = 'none';
+            }
+        }
+
+        function syncPartyUX() {
+            updatePhaseBanner();
+            updateHostStartButton();
+            updateBirthdayTurnOverlays();
+        }
+
+        window.syncPartyUX = syncPartyUX;
 
         function updateParticipantsList() {
             if (!roomData) return;
@@ -3817,9 +4235,15 @@
             countSpan.textContent = roomData.users.length;
             listDiv.innerHTML = '';
 
+            const iconHost =
+                '<svg class="participant-badge-icon participant-badge-icon--host" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 4l2.2 3.5h-4.4L12 4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 18h14l-1.5-5h-11L5 18z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 13V9M12 11V7M16 13V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+            const iconBirthday =
+                '<svg class="participant-badge-icon participant-badge-icon--birthday" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 15h8v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 15c0-3 1.5-5 4-5s4 2 4 5M12 7v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.5 5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+
             roomData.users.forEach(user => {
                 const div = document.createElement('div');
                 div.className = 'participant';
+                div.dataset.name = user.name;
 
                 // Add classes for styling
                 if (user.socketId === mySocketId) {
@@ -3832,22 +4256,42 @@
                     div.classList.add('birthday-person');
                 }
 
-                // Create name and emoji
                 let displayName = user.name;
                 if (user.socketId === mySocketId) {
                     displayName += ' (You)';
                 }
-                if (user.socketId === roomData.birthdayPerson) {
-                    displayName = '🎂 ' + displayName;
-                }
 
-                div.innerHTML = `<div class="participant-name">${displayName}</div>`;
+                const badgeParts = [];
+                if (user.socketId === roomData.birthdayPerson) {
+                    badgeParts.push(`<span title="Birthday">${iconBirthday}</span>`);
+                }
+                if (user.role === 'host') {
+                    badgeParts.push(`<span title="Host">${iconHost}</span>`);
+                }
+                const badgesHtml =
+                    badgeParts.length > 0
+                        ? `<div class="participant-badges">${badgeParts.join('')}</div>`
+                        : '';
+
+                div.innerHTML = `<div class="participant-inner"><div class="participant-name">${displayName}</div>${badgesHtml}</div>`;
 
                 // Allow host to click users to set birthday person
                 if (roomData.host === mySocketId && user.socketId !== roomData.birthdayPerson) {
                     div.classList.add('selectable');
-                    div.onclick = () => setBirthdayPerson(user.socketId);
-                    div.title = 'Click to make birthday person';
+                    div.onclick = () => confirmAndSetBirthdayPerson(user.socketId);
+                    div.title = 'Click to choose birthday person (confirm)';
+
+                    // Gold halo cross-link: hovering a name highlights the matching video bubble
+                    div.addEventListener('mouseenter', () => {
+                        div.classList.add('gold-halo');
+                        const videoBubble = document.querySelector(`.video-participant[data-name="${user.name}"]`);
+                        if (videoBubble) videoBubble.classList.add('gold-halo');
+                    });
+                    div.addEventListener('mouseleave', () => {
+                        div.classList.remove('gold-halo');
+                        const videoBubble = document.querySelector(`.video-participant[data-name="${user.name}"]`);
+                        if (videoBubble) videoBubble.classList.remove('gold-halo');
+                    });
                 }
 
                 listDiv.appendChild(div);
@@ -3860,6 +4304,8 @@
             } else {
                 hostControls.style.display = 'none';
             }
+
+            syncPartyUX();
         }
 
         function updateInstructions() {
@@ -3869,27 +4315,37 @@
             const readyBtn = document.getElementById('ready-btn');
 
             if (!roomData.birthdayPerson) {
-                instructionsEl.textContent = 'Waiting for host to choose the birthday person...';
+                instructionsEl.textContent = 'Waiting for the host to choose who blows out the candles…';
+                instructionsEl.style.color = '#7a6890';
                 readyBtn.style.display = 'none';
             } else if (roomData.birthdayPerson === mySocketId) {
-                // I am the birthday person
                 if (roomData.candleBlown) {
-                    instructionsEl.textContent = '🎉 You blew out the candle!';
+                    instructionsEl.textContent = '🎉 You blew out the candles!';
+                    instructionsEl.style.color = '#ffd700';
+                    readyBtn.style.display = 'none';
+                } else if (roomData.candlesBlown > 0) {
+                    instructionsEl.textContent = 'Great! Blow again when the status says you can — more candles to go.';
+                    instructionsEl.style.color = '#ffd700';
                     readyBtn.style.display = 'none';
                 } else {
-                    instructionsEl.textContent = 'You are the birthday person! Click the button when ready to blow!';
+                    instructionsEl.textContent = 'You’re the birthday star! Tap “Ready to Blow” when you’re set — or ask the host to start the countdown for you.';
                     instructionsEl.style.color = '#ffd700';
                     readyBtn.style.display = 'block';
                 }
             } else {
-                // I am NOT the birthday person
                 const birthdayUser = roomData.users.find(u => u.socketId === roomData.birthdayPerson);
                 if (birthdayUser) {
-                    instructionsEl.textContent = `${birthdayUser.name} is the birthday person. Watch the celebration!`;
+                    if (roomData.candlesBlown > 0 && !roomData.candleBlown) {
+                        instructionsEl.textContent = `${birthdayUser.name} still has candles to blow — cheer them on!`;
+                    } else {
+                        instructionsEl.textContent = `${birthdayUser.name} will start the countdown when they’re ready. You’ll all see 3…2…1… together!`;
+                    }
                 }
                 instructionsEl.style.color = '#aaa';
                 readyBtn.style.display = 'none';
             }
+
+            syncPartyUX();
         }
 
         function setBirthdayPerson(socketId) {
@@ -3901,15 +4357,70 @@
             });
         }
 
+        function confirmAndSetBirthdayPerson(socketId) {
+            if (!roomData || roomData.host !== mySocketId) return;
+            const user = roomData.users.find(u => u.socketId === socketId);
+            if (!user) return;
+
+            const safeName = user.name.replace(/"/g, "'");
+            showConfirm(
+                `Make "${safeName}" the birthday person? They can tap Ready when set — or you can start the countdown for them.`,
+                { icon: '🎂', title: 'Birthday person', confirmLabel: 'Yes', cancelLabel: 'Cancel' }
+            ).then((ok) => {
+                if (ok) setBirthdayPerson(socketId);
+            });
+        }
+
+        function resetReadyControls() {
+            const readyBtn = document.getElementById('ready-btn');
+            const hostStartBtn = document.getElementById('host-start-countdown-btn');
+            if (readyBtn) {
+                readyBtn.disabled = false;
+                readyBtn.textContent = '🎂 Ready to Blow!';
+            }
+            if (hostStartBtn) {
+                hostStartBtn.disabled = false;
+            }
+            updateHostStartButton();
+        }
+
+        function emitReadyToBlow() {
+            if (!roomData) {
+                showAlert('Not connected to room yet. Please wait.', { icon: '⏳', title: 'Hold On' });
+                return false;
+            }
+            if (!socket || !socket.connected) {
+                showAlert('Not connected to server. Please refresh.', { icon: '🔌', title: 'Disconnected' });
+                return false;
+            }
+            if (!roomData.birthdayPerson) {
+                showAlert('Choose a birthday person first.', { icon: '🎂', title: 'Almost There' });
+                return false;
+            }
+            const allowed = roomData.birthdayPerson === mySocketId || roomData.host === mySocketId;
+            if (!allowed) {
+                showAlert('Only the birthday person or the host can start the countdown.', { icon: '🎂', title: 'Not Your Turn' });
+                return false;
+            }
+            if (roomData.candleBlown) {
+                showAlert('Those candles are already out!', { icon: '🕯️', title: 'Already Done' });
+                return false;
+            }
+            console.log('✅ Emitting ready-to-blow event to room:', roomData.id);
+            socket.emit('ready-to-blow', { roomId: roomData.id });
+            return true;
+        }
+
         function copyRoomCode() {
             const roomCode = document.getElementById('roomCode').textContent;
+            const label = document.querySelector('#copy-room-btn .room-action-label');
             navigator.clipboard.writeText(roomCode).then(() => {
-                const btn = event.target;
-                const originalText = btn.textContent;
-                btn.textContent = '✓ Copied!';
+                if (!label) return;
+                const orig = label.textContent;
+                label.textContent = 'Copied';
                 setTimeout(() => {
-                    btn.textContent = originalText;
-                }, 2000);
+                    label.textContent = orig;
+                }, 1800);
             });
         }
 
@@ -3934,20 +4445,8 @@
             });
         }
 
-        function updateConnectionStatus(connected) {
-            const statusElement = document.getElementById('connection-status');
-            const dot = statusElement.querySelector('.status-dot');
-            const text = statusElement.querySelector('.status-text');
-
-            if (connected) {
-                dot.classList.add('connected');
-                dot.classList.remove('disconnected');
-                text.textContent = 'Connected';
-            } else {
-                dot.classList.remove('connected');
-                dot.classList.add('disconnected');
-                text.textContent = 'Disconnected';
-            }
+        function updateConnectionStatus(_connected) {
+            /* Room card no longer shows live connection state */
         }
 
         function playBirthdaySong() {
@@ -4184,12 +4683,17 @@
                 // Click hint for host (shows on hover)
                 const clickHint = document.createElement('div');
                 clickHint.className = 'video-click-hint';
-                clickHint.textContent = 'Click to make birthday person';
+                clickHint.textContent = 'Click to choose birthday person';
+
+                const turnOverlay = document.createElement('div');
+                turnOverlay.className = 'birthday-turn-overlay';
+                turnOverlay.setAttribute('aria-hidden', 'true');
 
                 const vidInner = document.createElement('div');
                 vidInner.className = 'vid-inner';
                 vidInner.appendChild(videoElement);
                 vidInner.appendChild(clickHint);
+                vidInner.appendChild(turnOverlay);
                 participantDiv.appendChild(vidInner);
                 participantDiv.appendChild(birthdayBadge);
                 participantDiv.appendChild(nameTag);
@@ -4214,17 +4718,32 @@
                 const isHost = roomData && roomData.host === mySocketId;
                 const user = roomData?.users?.find(u => u.name === participantName);
                 const isAlreadyBirthday = user && user.socketId === roomData?.birthdayPerson;
+
+                // Remove old listeners before re-attaching
+                participantDiv.onmouseenter = null;
+                participantDiv.onmouseleave = null;
                 
                 if (isHost && !isAlreadyBirthday) {
                     participantDiv.classList.add('clickable');
                     participantDiv.onclick = () => {
-                        // Find socket ID by name
                         if (roomData && roomData.users) {
                             const targetUser = roomData.users.find(u => u.name === participantName);
                             if (targetUser) {
-                                setBirthdayPerson(targetUser.socketId);
+                                confirmAndSetBirthdayPerson(targetUser.socketId);
                             }
                         }
+                    };
+
+                    // Gold halo cross-link: hovering a video bubble highlights the matching name
+                    participantDiv.onmouseenter = () => {
+                        participantDiv.classList.add('gold-halo');
+                        const listItem = document.querySelector(`.participant.selectable[data-name="${participantName}"]`);
+                        if (listItem) listItem.classList.add('gold-halo');
+                    };
+                    participantDiv.onmouseleave = () => {
+                        participantDiv.classList.remove('gold-halo');
+                        const listItem = document.querySelector(`.participant.selectable[data-name="${participantName}"]`);
+                        if (listItem) listItem.classList.remove('gold-halo');
                     };
                 } else {
                     participantDiv.classList.remove('clickable');
@@ -4259,6 +4778,7 @@
 
                 // Re-run positions so the birthday person gets the spotlight center-top spot
                 this.assignBubblePositions();
+                syncPartyUX();
             }
 
             removeParticipantElement(identity) {
@@ -4308,7 +4828,7 @@
                 await this.room.localParticipant.setMicrophoneEnabled(this.isMicEnabled);
 
                 this.micBtn.classList.toggle('muted', !this.isMicEnabled);
-                this.micBtn.textContent = this.isMicEnabled ? '🎤' : '🔇';
+                this.micBtn.setAttribute('aria-pressed', this.isMicEnabled ? 'true' : 'false');
                 
                 // Note: Blow detection continues to work via the cloned track
                 // even when microphone is muted for broadcast
@@ -4323,7 +4843,7 @@
                 await this.room.localParticipant.setCameraEnabled(this.isCameraEnabled);
 
                 this.cameraBtn.classList.toggle('off', !this.isCameraEnabled);
-                this.cameraBtn.textContent = this.isCameraEnabled ? '📹' : '📷';
+                this.cameraBtn.setAttribute('aria-pressed', this.isCameraEnabled ? 'true' : 'false');
                 console.log('📹 Camera:', this.isCameraEnabled ? 'ON' : 'OFF');
             }
 
@@ -4358,15 +4878,21 @@
                 overlay.className = 'custom-modal-overlay';
 
                 let btnHtml = buttons.map((b, i) =>
-                    `<button class="custom-modal-btn ${b.class || 'primary'}" data-idx="${i}">${b.label}</button>`
+                    `<button type="button" class="custom-modal-btn ${b.class || 'primary'}" data-idx="${i}">${b.label}</button>`
                 ).join('');
 
+                const btnRowClass =
+                    buttons.length === 1
+                        ? 'custom-modal-buttons custom-modal-buttons--single'
+                        : 'custom-modal-buttons';
+
+                const titleId = 'cm-title-' + Math.random().toString(36).slice(2, 11);
+
                 overlay.innerHTML = `
-                    <div class="custom-modal">
-        
-                        <div class="custom-modal-title">${title}</div>
+                    <div class="custom-modal" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
+                        <div class="custom-modal-title" id="${titleId}">${title}</div>
                         <div class="custom-modal-message">${message}</div>
-                        <div class="custom-modal-buttons">${btnHtml}</div>
+                        <div class="${btnRowClass}">${btnHtml}</div>
                     </div>`;
 
                 function close(value) {
@@ -4736,6 +5262,10 @@
             const stage = document.getElementById('setup-stage');
             document.body.dataset.stage = 'room';
 
+            if (typeof window.syncPartyUX === 'function') {
+                window.syncPartyUX();
+            }
+
             sessionStorage.setItem(SKIP_KEY, 'true');
 
             // Tell server the host is done with the story
@@ -4808,58 +5338,10 @@
     </script>
 
     <!-- ============================================
-         PARTY BAR SYNC + IDLE CHARACTER + CELEBRATION
+         IDLE CHARACTER + CELEBRATION
          ============================================ -->
     <script>
     (function() {
-        // --- Party Control Bar: sync with old indicators ---
-        function syncPartyBar() {
-            const faceEl = document.getElementById('face-indicator');
-            const blowEl = document.getElementById('blow-indicator');
-            const audioEl = document.getElementById('audio-indicator');
-            const faceDot = document.getElementById('bar-face-dot');
-            const blowDot = document.getElementById('bar-blow-dot');
-            const audioDot = document.getElementById('bar-audio-dot');
-            if (!faceEl || !faceDot) return;
-
-            faceDot.classList.toggle('active', faceEl.classList.contains('active'));
-            blowDot.classList.toggle('active', blowEl.classList.contains('active'));
-            audioDot.classList.toggle('active', audioEl.classList.contains('active'));
-        }
-
-        // Observe class changes on old indicators
-        const indicatorObserver = new MutationObserver(syncPartyBar);
-        document.addEventListener('DOMContentLoaded', () => {
-            ['face-indicator', 'blow-indicator', 'audio-indicator'].forEach(id => {
-                const el = document.getElementById(id);
-                if (el) indicatorObserver.observe(el, { attributes: true, attributeFilter: ['class'] });
-            });
-
-            // Also sync mic/camera bar buttons with the old controls
-            const micToggle = document.getElementById('mic-toggle');
-            const camToggle = document.getElementById('camera-toggle');
-            const barMic = document.getElementById('bar-mic');
-            const barCam = document.getElementById('bar-camera');
-
-            if (micToggle && barMic) {
-                new MutationObserver(() => {
-                    const muted = micToggle.classList.contains('muted');
-                    barMic.classList.toggle('muted', muted);
-                    barMic.textContent = muted ? '🔇' : '🎤';
-                }).observe(micToggle, { attributes: true, attributeFilter: ['class'] });
-            }
-            if (camToggle && barCam) {
-                new MutationObserver(() => {
-                    const off = camToggle.classList.contains('off');
-                    barCam.classList.toggle('off', off);
-                    barCam.textContent = off ? '📷' : '📹';
-                }).observe(camToggle, { attributes: true, attributeFilter: ['class'] });
-            }
-
-            // Periodic fallback sync
-            setInterval(syncPartyBar, 1000);
-        });
-
         // --- Idle Character ---
         const idleChar = document.getElementById('idle-character');
         const idleReaction = document.getElementById('idle-reaction');

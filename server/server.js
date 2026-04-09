@@ -189,11 +189,17 @@ io.on('connection', (socket) => {
     }
     
     console.log(`[Debug] Room birthdayPerson: ${room.birthdayPerson}, socket.id: ${socket.id}`);
-    
-    // Only birthday person can trigger countdown
-    if (room.birthdayPerson !== socket.id) {
-      console.log(`[Error] Not birthday person. Expected ${room.birthdayPerson}, got ${socket.id}`);
-      socket.emit('error', { message: 'Only birthday person can start countdown' });
+
+    if (!room.birthdayPerson) {
+      socket.emit('error', { message: 'Choose a birthday person first' });
+      return;
+    }
+
+    const canStartCountdown =
+      room.birthdayPerson === socket.id || room.host === socket.id;
+    if (!canStartCountdown) {
+      console.log(`[Error] Not allowed to start countdown. birthdayPerson=${room.birthdayPerson}, host=${room.host}, got ${socket.id}`);
+      socket.emit('error', { message: 'Only the birthday person or host can start the countdown' });
       return;
     }
 
