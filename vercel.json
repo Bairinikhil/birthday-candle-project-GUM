@@ -12,6 +12,10 @@
   ],
   "routes": [
     {
+      "src": "/room/.*",
+      "dest": "/join.html"
+    },
+    {
       "src": "/(.*)",
       "dest": "/$1"
     }

@@ -42,6 +42,22 @@ app.get('/health', (req, res) => {
   });
 });
 
+// Room info API — used by the join page to show "You're invited to X's birthday"
+app.get('/api/room/:roomId', (req, res) => {
+  const id = req.params.roomId.toUpperCase();
+  console.log(`[API] GET /api/room/${id} — rooms in memory: [${Array.from(roomManager.rooms.keys()).join(', ')}]`);
+  const info = roomManager.getRoomInfo(id);
+  if (!info) {
+    return res.status(404).json({ error: 'Room not found or expired' });
+  }
+  res.json(info);
+});
+
+// Shareable link: /room/:roomId serves the join page
+app.get('/room/:roomId', (req, res) => {
+  res.sendFile(path.join(__dirname, '..', 'join.html'));
+});
+
 // Socket.io connection handler
 io.on('connection', (socket) => {
   console.log(`[Connected] Socket ${socket.id}`);

@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GUM - Mobile Layout Comparison</title>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@300;400;500;600;700&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background: linear-gradient(135deg, #F3E8FF 0%, #E8F4FD 50%, #FFF9E6 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    .header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+    .header h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: #4a3070;
+      margin-bottom: 8px;
+    }
+    .header p {
+      color: #7a6890;
+      font-size: 1rem;
+      max-width: 550px;
+      margin: 0 auto;
+    }
+
+    .screens-section {
+      margin-bottom: 60px;
+    }
+    .screens-section h2 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #4a3070;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+    .screens-section .subtitle {
+      color: #7a6890;
+      margin-bottom: 32px;
+      font-size: 0.9rem;
+      text-align: center;
+    }
+
+    .comparison-row {
+      display: flex;
+      gap: 40px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .variant-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .variant-label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #9278AC;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+    }
+    .variant-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #4a3070;
+    }
+    .variant-desc {
+      color: #7a6890;
+      font-size: 0.82rem;
+      max-width: 300px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    .phone-frame {
+      width: 320px;
+      height: 640px;
+      border-radius: 40px;
+      border: 4px solid #fff;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(74, 48, 112, 0.15), 0 4px 12px rgba(0,0,0,0.08);
+      background: #F3E8FF;
+    }
+    .phone-frame::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100px;
+      height: 24px;
+      background: #e8ddf5;
+      border-radius: 0 0 14px 14px;
+      z-index: 10;
+    }
+
+    /* ===== CURRENT LOGIN (as-is on mobile) ===== */
+    .current .screen-login {
+      width: 100%;
+      height: 100%;
+      background: #F3E8FF;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 16px 24px;
+    }
+    .current .banner-area {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 80px;
+      background: linear-gradient(180deg, rgba(243,232,255,0.9), transparent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      color: #CC0000;
+      font-weight: 900;
+    }
+    .current .banner-text {
+      display: flex;
+      gap: 2px;
+      font-size: 1rem;
+    }
+    .current .banner-text span {
+      font-weight: 900;
+    }
+    .current .card {
+      background: #FFFDF5;
+      border-radius: 2.5rem;
+      border: 4px solid #fff;
+      box-shadow: 0 12px 40px rgba(74, 48, 112, 0.12);
+      padding: 24px 20px;
+      width: 100%;
+      max-width: 280px;
+    }
+    .current .card-title {
+      text-align: center;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #aaa;
+      margin-bottom: 16px;
+    }
+    .current .input-label {
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #aaa;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-left: 12px;
+      margin-bottom: 4px;
+    }
+    .current .input-field {
+      width: 100%;
+      padding: 12px 12px 12px 36px;
+      border: 2px solid #FFD700;
+      border-radius: 16px;
+      background: #fff;
+      font-size: 0.85rem;
+      color: #555;
+      font-family: 'Quicksand', sans-serif;
+    }
+    .current .input-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #FFB7B2;
+    }
+    .current .cta-btn {
+      width: 100%;
+      padding: 14px;
+      background: #22EFFF;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.75rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 24px;
+      margin-top: 20px;
+      box-shadow: 0 6px 0 0 #1AB8C4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .current .footer-text {
+      margin-top: 16px;
+      font-size: 0.7rem;
+      color: #9278AC;
+      text-align: center;
+    }
+
+    /* ===== MOBILE OPTIMIZED LOGIN ===== */
+    .optimized .screen-login {
+      width: 100%;
+      height: 100%;
+      background: #F3E8FF;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+    }
+    .optimized .banner-strip {
+      width: 100%;
+      height: 56px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 4px;
+      position: relative;
+    }
+    .optimized .banner-letters {
+      display: flex;
+      gap: 1px;
+      font-weight: 900;
+      font-size: 0.95rem;
+    }
+    .optimized .pom-strip {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      padding: 4px 0;
+    }
+    .optimized .pom-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .optimized .content-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 20px;
+    }
+    .optimized .card {
+      background: #FFFDF5;
+      border-radius: 2rem;
+      border: 4px solid #fff;
+      box-shadow: 0 12px 40px rgba(74, 48, 112, 0.12);
+      padding: 28px 22px;
+      width: 100%;
+    }
+    .optimized .card-title {
+      text-align: center;
+      font-size: 0.6rem;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #aaa;
+      margin-bottom: 20px;
+    }
+    .optimized .input-label {
+      font-size: 0.6rem;
+      font-weight: 700;
+      color: #aaa;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-left: 12px;
+      margin-bottom: 4px;
+    }
+    .optimized .input-field {
+      width: 100%;
+      padding: 14px 14px 14px 40px;
+      border: 2px solid #FFD700;
+      border-radius: 16px;
+      background: #fff;
+      font-size: 0.9rem;
+      color: #555;
+      font-family: 'Quicksand', sans-serif;
+    }
+    .optimized .input-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FFB7B2;
+    }
+    .optimized .cta-btn {
+      width: 100%;
+      padding: 16px;
+      background: #22EFFF;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.8rem;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 24px;
+      margin-top: 24px;
+      box-shadow: 0 6px 0 0 #1AB8C4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .optimized .bottom-area {
+      padding: 16px 20px 28px;
+      text-align: center;
+    }
+    .optimized .footer-text {
+      font-size: 0.72rem;
+      color: #9278AC;
+    }
+
+    /* ===== CURRENT ROOM ===== */
+    .current .screen-room {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #F3E8FF 0%, #E8F4FD 50%, #FFF9E6 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .current .room-info-panel {
+      position: absolute;
+      top: 32px;
+      left: 12px;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 8px 10px;
+      border: 1px solid rgba(74,48,112,0.1);
+      box-shadow: 0 4px 18px rgba(74,48,112,0.08);
+      z-index: 5;
+      max-width: 130px;
+    }
+    .current .room-info-label-text {
+      font-size: 0.5rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(74,48,112,0.55);
+      margin-bottom: 2px;
+    }
+    .current .room-code-text {
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #4a3070;
+    }
+    .current .participants-panel {
+      position: absolute;
+      top: 32px;
+      right: 12px;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(14px);
+      border-radius: 14px;
+      padding: 8px 10px;
+      border: 1px solid rgba(74,48,112,0.1);
+      box-shadow: 0 4px 18px rgba(74,48,112,0.08);
+      z-index: 5;
+    }
+    .current .participant-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #E8D4F8, #D4E8F8);
+      border: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.5rem;
+      color: #4a3070;
+      font-weight: 700;
+    }
+    .current .cake-center {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5rem;
+    }
+    .current .room-title {
+      position: absolute;
+      top: 90px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 1.2rem;
+      color: #4a3070;
+      font-weight: 700;
+    }
+    .current .room-instructions {
+      position: absolute;
+      top: 115px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 0.7rem;
+      color: #7a6890;
+    }
+    .current .bottom-status {
+      padding: 16px;
+      text-align: center;
+    }
+    .current .ready-btn {
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #4CAF50, #8BC34A);
+      color: #fff;
+      border: none;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(76,175,80,0.4);
+    }
+
+    /* ===== OPTIMIZED ROOM ===== */
+    .optimized .screen-room {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #F3E8FF 0%, #E8F4FD 50%, #FFF9E6 100%);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .optimized .phase-banner {
+      background: linear-gradient(180deg, rgba(74,48,112,0.95), rgba(90,60,130,0.92));
+      backdrop-filter: blur(10px);
+      padding: 32px 14px 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .optimized .phase-icon {
+      font-size: 1.2rem;
+    }
+    .optimized .phase-text {
+      flex: 1;
+    }
+    .optimized .phase-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fff;
+    }
+    .optimized .phase-sub {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.75);
+      margin-top: 2px;
+    }
+    .optimized .phase-bar {
+      height: 4px;
+      border-radius: 2px;
+      background: rgba(255,255,255,0.2);
+      margin-top: 6px;
+      overflow: hidden;
+      max-width: 160px;
+    }
+    .optimized .phase-bar-fill {
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(90deg, #FFD700, #ff8c00);
+      border-radius: 2px;
+    }
+    .optimized .room-top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 14px;
+    }
+    .optimized .room-info-compact {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(14px);
+      border-radius: 10px;
+      padding: 6px 10px;
+      border: 1px solid rgba(74,48,112,0.1);
+    }
+    .optimized .room-info-compact .label {
+      font-size: 0.45rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: rgba(74,48,112,0.5);
+    }
+    .optimized .room-info-compact .code {
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #4a3070;
+    }
+    .optimized .participants-row {
+      display: flex;
+      gap: 4px;
+    }
+    .optimized .participant-avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #E8D4F8, #D4E8F8);
+      border: 2px solid #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.5rem;
+      color: #4a3070;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(74,48,112,0.1);
+    }
+    .optimized .cake-center {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5rem;
+      position: relative;
+    }
+    .optimized .cake-glow {
+      position: absolute;
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255,200,100,0.15) 0%, transparent 70%);
+    }
+    .optimized .bottom-controls {
+      padding: 12px 16px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .optimized .status-text {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #e8590c;
+      font-weight: 600;
+    }
+    .optimized .ready-btn {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, #4CAF50, #8BC34A);
+      color: #fff;
+      border: none;
+      border-radius: 30px;
+      font-size: 1rem;
+      font-weight: 700;
+      box-shadow: 0 6px 25px rgba(76,175,80,0.4);
+      text-align: center;
+    }
+    .optimized .indicator-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+    .optimized .indicator-pill {
+      padding: 5px 10px;
+      background: rgba(255,255,255,0.7);
+      border-radius: 12px;
+      font-size: 0.65rem;
+      border: 1px solid rgba(0,0,0,0.08);
+      color: #555;
+    }
+    .optimized .indicator-pill.active {
+      background: rgba(76,175,80,0.15);
+      border-color: #4CAF50;
+      color: #2e7d32;
+    }
+
+    /* ===== JOIN SCREEN ===== */
+    .current .screen-join {
+      width: 100%;
+      height: 100%;
+      background: #F3E8FF;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 16px 24px;
+    }
+    .optimized .screen-join {
+      width: 100%;
+      height: 100%;
+      background: #F3E8FF;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+    }
+    .optimized .join-banner {
+      width: 100%;
+      height: 48px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 4px;
+    }
+    .optimized .join-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 20px;
+    }
+    .optimized .join-card {
+      background: #FFFDF5;
+      border-radius: 2rem;
+      border: 4px solid #fff;
+      box-shadow: 0 12px 40px rgba(74,48,112,0.12);
+      padding: 28px 22px;
+      width: 100%;
+      text-align: center;
+    }
+    .optimized .join-emoji {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+    }
+    .optimized .join-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: #4a3070;
+      margin-bottom: 4px;
+    }
+    .optimized .join-room-name {
+      font-size: 0.8rem;
+      color: #7a6890;
+      margin-bottom: 20px;
+    }
+    .optimized .join-input-wrap {
+      position: relative;
+      margin-bottom: 0;
+    }
+    .optimized .join-cta {
+      width: 100%;
+      padding: 16px;
+      background: #22EFFF;
+      color: #fff;
+      font-weight: 900;
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      border: none;
+      border-radius: 24px;
+      margin-top: 20px;
+      box-shadow: 0 6px 0 0 #1AB8C4;
+    }
+    .optimized .join-bottom {
+      padding: 16px 20px 28px;
+      text-align: center;
+    }
+    .optimized .join-footer {
+      font-size: 0.7rem;
+      color: #9278AC;
+    }
+
+    /* Notes section */
+    .notes {
+      max-width: 700px;
+      margin: 40px auto 0;
+      background: #FFFDF5;
+      border-radius: 2rem;
+      border: 4px solid #fff;
+      box-shadow: 0 12px 40px rgba(74,48,112,0.08);
+      padding: 28px;
+    }
+    .notes h3 {
+      color: #4a3070;
+      font-size: 1.1rem;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+    .notes ul {
+      list-style: none;
+      padding: 0;
+    }
+    .notes li {
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(74,48,112,0.06);
+      color: #7a6890;
+      font-size: 0.85rem;
+      line-height: 1.5;
+    }
+    .notes li:last-child { border-bottom: none; }
+    .notes li strong {
+      color: #4a3070;
+    }
+
+    @media (max-width: 768px) {
+      .comparison-row { flex-direction: column; align-items: center; }
+      .header h1 { font-size: 1.6rem; }
+      .phone-frame { width: 280px; height: 560px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>GUM Mobile Layout Options</h1>
+  <p>Same design language (colors, fonts, card style, decorations). Two layouts: current vs. mobile-optimized.</p>
+</div>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div class="screens-section">
+  <h2>Login / Create Party</h2>
+  <p class="subtitle">Current layout vs. thumb-zone optimized mobile layout</p>
+  <div class="comparison-row">
+
+    <!-- Current -->
+    <div class="variant-card">
+      <div class="variant-label">Current</div>
+      <div class="variant-name">As-Is on Mobile</div>
+      <div class="variant-desc">Centered card, banner at top. Works but the decorative banner takes up vertical space on small screens.</div>
+      <div class="phone-frame current">
+        <div class="screen-login">
+          <div class="banner-area">
+            <div class="banner-text">
+              <span style="color:#CC0000">H</span><span style="color:#FF1493">A</span><span style="color:#DAA520">P</span><span style="color:#FFD700">P</span><span style="color:#9ACD32">Y</span>
+              <span style="margin:0 4px"></span>
+              <span style="color:#EE3333">B</span><span style="color:#4169E1">I</span><span style="color:#20B2AA">R</span><span style="color:#228B22">T</span><span style="color:#00B5B8">H</span><span style="color:#87CEEB">D</span><span style="color:#6495ED">A</span><span style="color:#8A2BE2">Y</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">Start a Celebration</div>
+            <div class="input-label">Birthday Person's Name</div>
+            <div style="position:relative">
+              <div class="input-icon"></div>
+              <div class="input-field" style="color:#bbb">Who's the birthday star?</div>
+            </div>
+            <div class="cta-btn">&#x1F389; CREATE PARTY</div>
+          </div>
+          <div class="footer-text">Invite friends &bull; See the cake together &bull; Celebrate!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optimized -->
+    <div class="variant-card">
+      <div class="variant-label">Optimized</div>
+      <div class="variant-name">Mobile-First</div>
+      <div class="variant-desc">Banner compressed to a strip. Card fills available space. CTA stays in thumb zone. Input larger for touch.</div>
+      <div class="phone-frame optimized">
+        <div class="screen-login">
+          <div class="banner-strip">
+            <div class="banner-letters">
+              <span style="color:#CC0000">H</span><span style="color:#FF1493">A</span><span style="color:#DAA520">P</span><span style="color:#FFD700">P</span><span style="color:#9ACD32">Y</span>
+              <span style="margin:0 3px"></span>
+              <span style="color:#EE3333">B</span><span style="color:#4169E1">I</span><span style="color:#20B2AA">R</span><span style="color:#228B22">T</span><span style="color:#00B5B8">H</span><span style="color:#87CEEB">D</span><span style="color:#6495ED">A</span><span style="color:#8A2BE2">Y</span>
+            </div>
+          </div>
+          <div class="pom-strip">
+            <div class="pom-dot" style="background:#CC2222"></div>
+            <div class="pom-dot" style="background:#FF69B4"></div>
+            <div class="pom-dot" style="background:#FFD700"></div>
+            <div class="pom-dot" style="background:#228B22"></div>
+            <div class="pom-dot" style="background:#008B8B"></div>
+            <div class="pom-dot" style="background:#CC2222"></div>
+            <div class="pom-dot" style="background:#FF8C00"></div>
+            <div class="pom-dot" style="background:#9ACD32"></div>
+            <div class="pom-dot" style="background:#87CEEB"></div>
+            <div class="pom-dot" style="background:#FFD700"></div>
+          </div>
+          <div class="content-area">
+            <div class="card">
+              <div class="card-title">Start a Celebration</div>
+              <div class="input-label">Birthday Person's Name</div>
+              <div style="position:relative">
+                <div class="input-icon"></div>
+                <div class="input-field" style="color:#bbb">Who's the birthday star?</div>
+              </div>
+              <div class="cta-btn">&#x1F389; CREATE PARTY</div>
+            </div>
+          </div>
+          <div class="bottom-area">
+            <div class="footer-text">Invite friends &bull; See the cake &bull; Celebrate!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== ROOM SCREEN ===== -->
+<div class="screens-section">
+  <h2>Room / Cake Experience</h2>
+  <p class="subtitle">Current floating panels vs. structured mobile layout with bottom controls</p>
+  <div class="comparison-row">
+
+    <!-- Current Room -->
+    <div class="variant-card">
+      <div class="variant-label">Current</div>
+      <div class="variant-name">Floating Panels</div>
+      <div class="variant-desc">Room info top-left, participants top-right, cake center, ready button floating at bottom. Panels can overlap on small screens.</div>
+      <div class="phone-frame current">
+        <div class="screen-room">
+          <div class="room-info-panel">
+            <div class="room-info-label-text">Room Code</div>
+            <div class="room-code-text">XK92</div>
+          </div>
+          <div class="participants-panel">
+            <div style="display:flex;gap:4px">
+              <div class="participant-dot">A</div>
+              <div class="participant-dot">S</div>
+              <div class="participant-dot">J</div>
+            </div>
+          </div>
+          <div class="room-title">Happy Birthday!</div>
+          <div class="room-instructions">Blow into your mic to blow out the candles</div>
+          <div class="cake-center">&#x1F382;</div>
+          <div class="bottom-status">
+            <div class="ready-btn">&#x1F4A8; Ready to Blow!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optimized Room -->
+    <div class="variant-card">
+      <div class="variant-label">Optimized</div>
+      <div class="variant-name">Structured Mobile</div>
+      <div class="variant-desc">Phase banner at top for status. Compact room info + avatars in a row. Cake takes max space. Controls anchored to bottom thumb zone.</div>
+      <div class="phone-frame optimized">
+        <div class="screen-room">
+          <div class="phase-banner">
+            <div class="phase-icon">&#x1F389;</div>
+            <div class="phase-text">
+              <div class="phase-title">Everyone's here!</div>
+              <div class="phase-sub">The birthday person blows first</div>
+              <div class="phase-bar"><div class="phase-bar-fill"></div></div>
+            </div>
+          </div>
+          <div class="room-top-row">
+            <div class="room-info-compact">
+              <div class="label">Room</div>
+              <div class="code">XK92</div>
+            </div>
+            <div class="participants-row">
+              <div class="participant-avatar">A</div>
+              <div class="participant-avatar">S</div>
+              <div class="participant-avatar">J</div>
+              <div class="participant-avatar" style="background:rgba(255,215,0,0.2);color:#DAA520;font-size:0.6rem">+2</div>
+            </div>
+          </div>
+          <div class="cake-center">
+            <div class="cake-glow"></div>
+            <span style="position:relative;z-index:1">&#x1F382;</span>
+          </div>
+          <div class="bottom-controls">
+            <div class="status-text">&#x1F4A8; Blow into your mic!</div>
+            <div class="ready-btn">&#x1F4A8; Ready to Blow!</div>
+            <div class="indicator-row">
+              <div class="indicator-pill active">&#x1F399; Mic On</div>
+              <div class="indicator-pill">&#x1F4F7; Camera</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== JOIN SCREEN ===== -->
+<div class="screens-section">
+  <h2>Join / Guest Invite</h2>
+  <p class="subtitle">The page guests see when they click the share link</p>
+  <div class="comparison-row">
+
+    <!-- Current Join -->
+    <div class="variant-card">
+      <div class="variant-label">Current</div>
+      <div class="variant-name">Same as Login Layout</div>
+      <div class="variant-desc">Mirrors the login page structure. Banner decoration + centered card.</div>
+      <div class="phone-frame current">
+        <div class="screen-join">
+          <div class="banner-area">
+            <div class="banner-text">
+              <span style="color:#CC0000">H</span><span style="color:#FF1493">A</span><span style="color:#DAA520">P</span><span style="color:#FFD700">P</span><span style="color:#9ACD32">Y</span>
+              <span style="margin:0 4px"></span>
+              <span style="color:#EE3333">B</span><span style="color:#4169E1">I</span><span style="color:#20B2AA">R</span><span style="color:#228B22">T</span><span style="color:#00B5B8">H</span><span style="color:#87CEEB">D</span><span style="color:#6495ED">A</span><span style="color:#8A2BE2">Y</span>
+            </div>
+          </div>
+          <div class="card">
+            <div style="text-align:center;font-size:2rem;margin-bottom:8px">&#x1F389;</div>
+            <div style="text-align:center;font-family:'Playfair Display',serif;font-size:1.1rem;color:#4a3070;font-weight:900;margin-bottom:4px">You're Invited!</div>
+            <div style="text-align:center;font-size:0.7rem;color:#7a6890;margin-bottom:16px">Alex's Birthday Party</div>
+            <div class="input-label">Your Name</div>
+            <div style="position:relative">
+              <div class="input-icon"></div>
+              <div class="input-field" style="color:#bbb">Enter your name</div>
+            </div>
+            <div class="cta-btn">&#x1F389; JOIN PARTY</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Optimized Join -->
+    <div class="variant-card">
+      <div class="variant-label">Optimized</div>
+      <div class="variant-name">Mobile-First Join</div>
+      <div class="variant-desc">Compact banner. Larger touch targets. Clear invite messaging. CTA in thumb zone.</div>
+      <div class="phone-frame optimized">
+        <div class="screen-join">
+          <div class="join-banner">
+            <div class="banner-letters" style="font-size:0.85rem">
+              <span style="color:#CC0000">H</span><span style="color:#FF1493">A</span><span style="color:#DAA520">P</span><span style="color:#FFD700">P</span><span style="color:#9ACD32">Y</span>
+              <span style="margin:0 2px"></span>
+              <span style="color:#EE3333">B</span><span style="color:#4169E1">I</span><span style="color:#20B2AA">R</span><span style="color:#228B22">T</span><span style="color:#00B5B8">H</span><span style="color:#87CEEB">D</span><span style="color:#6495ED">A</span><span style="color:#8A2BE2">Y</span>
+            </div>
+          </div>
+          <div class="join-content">
+            <div class="join-card">
+              <div class="join-emoji">&#x1F389;</div>
+              <div class="join-title">You're Invited!</div>
+              <div class="join-room-name">Alex's Birthday Party &bull; Room XK92</div>
+              <div class="input-label" style="text-align:left">Your Name</div>
+              <div class="join-input-wrap" style="position:relative">
+                <div class="input-icon"></div>
+                <div class="input-field" style="color:#bbb;padding-left:40px">Enter your name</div>
+              </div>
+              <div class="join-cta">&#x1F389; JOIN PARTY</div>
+            </div>
+          </div>
+          <div class="join-bottom">
+            <div class="join-footer">Blow out candles together in real-time!</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== NOTES ===== -->
+<div class="notes">
+  <h3>Mobile Optimization Changes</h3>
+  <ul>
+    <li><strong>Banner decoration:</strong> Compressed from 300px SVG to a compact text strip + pom-pom dots. Saves ~200px of vertical space on mobile.</li>
+    <li><strong>Card layout:</strong> Same cream card (#FFFDF5), same gold border inputs, same cyan CTA button with 3D shadow. Just more padding for touch.</li>
+    <li><strong>Room controls:</strong> Moved from floating panels (overlap on 375px screens) to structured rows. Phase banner replaces the floating status text.</li>
+    <li><strong>Thumb zone:</strong> Ready/Blow button is full-width at the bottom. No reaching to the middle of the screen.</li>
+    <li><strong>Touch targets:</strong> All buttons min 48px height. Inputs have 14px padding. Participant avatars are 32px (easy to tap).</li>
+    <li><strong>Colors preserved:</strong> #F3E8FF bg, #4a3070 text, #22EFFF CTA, #FFD700 input borders, #4CAF50 ready button, #9278AC secondary text.</li>
+    <li><strong>Fonts preserved:</strong> Quicksand for body, Playfair Display for emphasis. Same weight hierarchy.</li>
+  </ul>
+</div>
+
+</body>
+</html>
