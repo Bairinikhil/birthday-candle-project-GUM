@@ -4822,6 +4822,16 @@
         }
 
         function copyShareLink() {
+            const code = sessionStorage.getItem('roomId') || document.getElementById('roomCode')?.dataset.roomId || '';
+            if (!code) {
+                const label = document.querySelector('#copy-room-btn .room-action-label');
+                if (label) {
+                    const orig = label.textContent;
+                    label.textContent = 'No room yet!';
+                    setTimeout(() => { label.textContent = orig; }, 1800);
+                }
+                return;
+            }
             const link = getShareLink();
             const label = document.querySelector('#copy-room-btn .room-action-label');
             navigator.clipboard.writeText(link).then(() => {
@@ -4833,6 +4843,8 @@
         }
 
         function shareInvite() {
+            const code = sessionStorage.getItem('roomId') || document.getElementById('roomCode')?.dataset.roomId || '';
+            if (!code) return;
             const link = getShareLink();
             const bdayName = window.roomData?.birthdayName || 'someone special';
             navigator.share({
