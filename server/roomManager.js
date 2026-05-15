@@ -1,20 +1,36 @@
 // Room Management System for Multiplayer Birthday Cake
 
+const ROOM_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
 class RoomManager {
   constructor() {
     this.rooms = new Map(); // roomId -> Room object
+
+    // Sweep expired rooms every 10 minutes
+    this._sweepInterval = setInterval(() => this.sweepExpired(), 10 * 60 * 1000);
   }
 
-  // Generate unique 6-character room code
   generateRoomId() {
     return Math.random().toString(36).substring(2, 8).toUpperCase();
   }
 
-  // Create a new room
+  sweepExpired() {
+    const now = Date.now();
+    for (const [roomId, room] of this.rooms.entries()) {
+      if (now - room.createdAt > ROOM_TTL_MS) {
+        this.rooms.delete(roomId);
+        console.log(`[Room Expired] ${roomId} (created ${Math.round((now - room.createdAt) / 3600000)}h ago)`);
+      }
+    }
+  }
+
+  isRoomExpired(room) {
+    return Date.now() - room.createdAt > ROOM_TTL_MS;
+  }
+
   createRoom(hostSocketId, hostName, birthdayAge) {
     const roomId = this.generateRoomId();
 
-    // Dynamic candle count: use age if provided (capped 1-10), default 3
     let candles = 3;
     if (birthdayAge && !isNaN(birthdayAge)) {
       const ageNum = parseInt(birthdayAge);
@@ -24,18 +40,18 @@ class RoomManager {
     const room = {
       id: roomId,
       host: hostSocketId,
-      users: new Map(), // socketId -> user object
+      birthdayName: hostName,
+      users: new Map(),
       birthdayPerson: null,
       birthdayAge: birthdayAge && !isNaN(birthdayAge) ? parseInt(birthdayAge) : null,
-      candleBlown: false,      // True when ALL candles are blown
-      candlesBlown: 0,         // Number of candles blown so far
-      totalCandles: candles,   // Dynamic based on age
-      cakeType: 'classic',     // Selected cake design
-      setupStage: 'story',     // Visual story phase: 'story' | 'ready'
+      candleBlown: false,
+      candlesBlown: 0,
+      totalCandles: candles,
+      cakeType: 'classic',
+      setupStage: 'story',
       createdAt: Date.now()
     };
 
-    // Add host as first user
     room.users.set(hostSocketId, {
       socketId: hostSocketId,
       name: hostName,
@@ -44,16 +60,36 @@ class RoomManager {
     });
 
     this.rooms.set(roomId, room);
-    console.log(`[Room Created] ${roomId} by ${hostName}`);
+    console.log(`[Room Created] ${roomId} by ${hostName} (birthday: ${hostName})`);
     return room;
   }
 
-  // Join an existing room
+  getRoomInfo(roomId) {
+    const room = this.rooms.get(roomId);
+    if (!room) return null;
+    if (this.isRoomExpired(room)) {
+      this.rooms.delete(roomId);
+      return null;
+    }
+    return {
+      id: room.id,
+      birthdayName: room.birthdayName,
+      userCount: room.users.size,
+      createdAt: room.createdAt,
+      expiresAt: room.createdAt + ROOM_TTL_MS
+    };
+  }
+
   joinRoom(roomId, socketId, userName) {
     const room = this.rooms.get(roomId);
 
     if (!room) {
       return { success: false, error: 'Room not found' };
+    }
+
+    if (this.isRoomExpired(room)) {
+      this.rooms.delete(roomId);
+      return { success: false, error: 'This party has expired. Rooms last 24 hours.' };
     }
 
     if (room.users.size >= 10) {
@@ -186,6 +222,7 @@ class RoomManager {
     return {
       id: room.id,
       host: room.host,
+      birthdayName: room.birthdayName,
       users: Array.from(room.users.values()),
       birthdayPerson: room.birthdayPerson,
       birthdayAge: room.birthdayAge,

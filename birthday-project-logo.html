@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Birthday project logo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #fff8f5 0%, #ffe8f0 45%, #fff 100%);
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    .hint {
+      margin-top: 1rem;
+      color: #666;
+      font-size: 0.85rem;
+      max-width: 28rem;
+      text-align: center;
+    }
+    code { background: #f0e8ec; padding: 0.1em 0.35em; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <!-- Edit data-title below, or change in JS -->
+  <svg id="logo" width="420" height="480" viewBox="0 0 420 480" role="img" aria-label="Birthday logo with faces in an arch and a cake">
+    <defs>
+      <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="2" result="b" />
+        <feMerge>
+          <feMergeNode in="b" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+      <linearGradient id="cakeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#fff5e6" />
+        <stop offset="100%" stop-color="#ffd4a8" />
+      </linearGradient>
+      <linearGradient id="frostGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" stop-color="#ffeef8" />
+        <stop offset="100%" stop-color="#ffb8d9" />
+      </linearGradient>
+    </defs>
+
+    <rect width="100%" height="100%" fill="transparent" />
+
+    <g id="arch-faces"></g>
+
+    <g id="cake" transform="translate(210, 298)">
+      <!-- plate -->
+      <ellipse cx="0" cy="52" rx="72" ry="10" fill="#e8e4e0" />
+      <!-- bottom tier -->
+      <rect x="-58" y="12" width="116" height="38" rx="6" fill="url(#cakeGrad)" stroke="#e8a060" stroke-width="1.5" />
+      <rect x="-58" y="12" width="116" height="10" rx="4" fill="url(#frostGrad)" />
+      <!-- middle tier -->
+      <rect x="-44" y="-18" width="88" height="32" rx="6" fill="url(#cakeGrad)" stroke="#e8a060" stroke-width="1.5" />
+      <rect x="-44" y="-18" width="88" height="9" rx="3" fill="#fff0f6" />
+      <!-- top tier -->
+      <rect x="-30" y="-44" width="60" height="28" rx="5" fill="url(#cakeGrad)" stroke="#e8a060" stroke-width="1.5" />
+      <rect x="-30" y="-44" width="60" height="8" rx="3" fill="url(#frostGrad)" />
+      <!-- candles -->
+      <g stroke-linecap="round">
+        <line x1="-18" y1="-44" x2="-18" y2="-58" stroke="#7c4dff" stroke-width="4" />
+        <line x1="0" y1="-44" x2="0" y2="-62" stroke="#ff7043" stroke-width="4" />
+        <line x1="18" y1="-44" x2="18" y2="-58" stroke="#26a69a" stroke-width="4" />
+      </g>
+      <!-- flames -->
+      <ellipse cx="-18" cy="-66" rx="5" ry="8" fill="#ffeb3b" filter="url(#softGlow)" opacity="0.95" />
+      <ellipse cx="0" cy="-70" rx="5" ry="9" fill="#ff9800" filter="url(#softGlow)" opacity="0.95" />
+      <ellipse cx="18" cy="-66" rx="5" ry="8" fill="#ffeb3b" filter="url(#softGlow)" opacity="0.95" />
+      <!-- sprinkles -->
+      <g stroke-width="3" stroke-linecap="round">
+        <line x1="-40" y1="22" x2="-36" y2="18" stroke="#e91e63" />
+        <line x1="8" y1="26" x2="12" y2="22" stroke="#9c27b0" />
+        <line x1="35" y1="18" x2="39" y2="22" stroke="#00bcd4" />
+        <line x1="-20" y1="-8" x2="-16" y2="-12" stroke="#ff5722" />
+        <line x1="22" y1="-10" x2="26" y2="-6" stroke="#4caf50" />
+      </g>
+    </g>
+
+    <text id="logo-title" x="210" y="448" text-anchor="middle" font-size="22" font-weight="700" fill="#c2185b" font-family="Segoe UI, system-ui, sans-serif">
+      Birthday celebration
+    </text>
+    <text id="logo-tagline" x="210" y="472" text-anchor="middle" font-size="12" fill="#888" font-family="Segoe UI, system-ui, sans-serif">
+      Your day, your people
+    </text>
+  </svg>
+
+  <p class="hint">Open this file in a browser. Edit the title in the SVG (<code>&lt;text id="logo-title"&gt;</code>) or change <code>CONFIG</code> in the script below. Export: screenshot or “Print → Save as PDF.”</p>
+
+  <script>
+    (function () {
+      var CONFIG = {
+        title: "Birthday celebration",
+        tagline: "Your day, your people",
+        cx: 210,
+        cy: 292,
+        radii: [52, 82, 112],
+        cols: 11,
+        /** Skin tones + halo colors for variety */
+        faces: [
+          { skin: "#f5d0c5", halo: "#ffc9d9" },
+          { skin: "#e8b89a", halo: "#ffe0a8" },
+          { skin: "#c68642", halo: "#ffd54f" },
+          { skin: "#fcd5b0", halo: "#ffecb3" },
+          { skin: "#a1887f", halo: "#d7ccc8" },
+          { skin: "#ffccbc", halo: "#ffab91" },
+          { skin: "#d7a574", halo: "#ffe082" },
+          { skin: "#f8e0d8", halo: "#f8bbd9" },
+          { skin: "#8d6e63", halo: "#bcaaa4" },
+          { skin: "#ffab91", halo: "#ffccbc" },
+          { skin: "#ce93d8", halo: "#e1bee7" },
+        ],
+      };
+
+      function faceGroup(x, y, skin, halo, seed) {
+        var g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("transform", "translate(" + x + "," + y + ")");
+        var r = 14;
+        var outer = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        outer.setAttribute("r", String(r + 5));
+        outer.setAttribute("fill", halo);
+        outer.setAttribute("opacity", "0.55");
+        g.appendChild(outer);
+        var head = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        head.setAttribute("r", String(r));
+        head.setAttribute("fill", skin);
+        head.setAttribute("stroke", "#b08968");
+        head.setAttribute("stroke-width", "1");
+        g.appendChild(head);
+        var eyeY = -3;
+        var eyeSpread = 5 + (seed % 2);
+        [["-" + eyeSpread, eyeY], [eyeSpread, eyeY]].forEach(function (p) {
+          var e = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          e.setAttribute("cx", p[0]);
+          e.setAttribute("cy", String(p[1]));
+          e.setAttribute("r", "2");
+          e.setAttribute("fill", "#3e2723");
+          g.appendChild(e);
+        });
+        var smile = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        var mouth = seed % 3;
+        if (mouth === 0) {
+          smile.setAttribute("d", "M -6 4 Q 0 9 6 4");
+        } else if (mouth === 1) {
+          smile.setAttribute("d", "M -7 3 Q 0 11 7 3");
+        } else {
+          smile.setAttribute("d", "M -5 5 Q 0 10 5 5");
+        }
+        smile.setAttribute("fill", "none");
+        smile.setAttribute("stroke", "#5d4037");
+        smile.setAttribute("stroke-width", "1.5");
+        smile.setAttribute("stroke-linecap", "round");
+        g.appendChild(smile);
+        if (seed % 2 === 0) {
+          [["-8", "1"], ["8", "1"]].forEach(function (c) {
+            var ch = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            ch.setAttribute("cx", c[0]);
+            ch.setAttribute("cy", c[1]);
+            ch.setAttribute("r", "2.5");
+            ch.setAttribute("fill", "#ff8a80");
+            ch.setAttribute("opacity", "0.65");
+            g.appendChild(ch);
+          });
+        }
+        return g;
+      }
+
+      var arch = document.getElementById("arch-faces");
+      var cx = CONFIG.cx;
+      var cy = CONFIG.cy;
+      var cols = CONFIG.cols;
+      var radii = CONFIG.radii;
+      var idx = 0;
+      for (var layer = 0; layer < radii.length; layer++) {
+        var r = radii[layer];
+        for (var i = 0; i < cols; i++) {
+          var t = cols === 1 ? 0.5 : i / (cols - 1);
+          var theta = Math.PI * (1 - t);
+          var x = cx + r * Math.cos(theta);
+          var y = cy - r * Math.sin(theta);
+          var pal = CONFIG.faces[idx % CONFIG.faces.length];
+          arch.appendChild(faceGroup(x, y, pal.skin, pal.halo, idx));
+          idx++;
+        }
+      }
+
+      var titleEl = document.getElementById("logo-title");
+      if (titleEl && CONFIG.title) titleEl.textContent = CONFIG.title;
+      var tagEl = document.getElementById("logo-tagline");
+      if (tagEl && CONFIG.tagline) tagEl.textContent = CONFIG.tagline;
+    })();
+  </script>
+</body>
+</html>

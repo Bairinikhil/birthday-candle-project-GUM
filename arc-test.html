@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Arc Layout Tester</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #e8f4f8; font-family: sans-serif; overflow: hidden; }
+
+  /* ── Canvas fills the screen, cake drawn on it ── */
+  #scene {
+    position: fixed; inset: 0;
+    width: 100%; height: 100%;
+  }
+
+  /* ── Profile bubbles ── */
+  .bubble {
+    position: fixed;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #e8590c;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: bold; color: #555;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.18);
+    transform: translate(-50%, -50%);
+    transition: left 0.4s cubic-bezier(0.22,1.2,0.36,1),
+                top  0.4s cubic-bezier(0.22,1.2,0.36,1);
+    user-select: none;
+  }
+  .bubble.birthday {
+    border-color: #ffd700;
+    box-shadow: 0 0 0 4px #ffd700, 0 8px 24px rgba(232,89,12,0.4);
+  }
+
+  /* ── Controls panel ── */
+  #controls {
+    position: fixed;
+    bottom: 16px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255,255,255,0.95);
+    border-radius: 16px;
+    padding: 14px 20px;
+    box-shadow: 0 4px 24px rgba(0,0,0,0.15);
+    display: flex; flex-wrap: wrap; gap: 12px 20px;
+    align-items: center;
+    max-width: 900px;
+    z-index: 100;
+    font-size: 13px;
+  }
+  .ctrl { display: flex; align-items: center; gap: 6px; }
+  .ctrl label { white-space: nowrap; font-weight: 600; color: #333; }
+  .ctrl input[type=range] { width: 110px; }
+  .ctrl span { min-width: 32px; text-align: right; color: #e8590c; font-weight: bold; }
+  button {
+    padding: 6px 14px; border: none; border-radius: 8px;
+    background: #e8590c; color: #fff; font-weight: bold;
+    cursor: pointer; font-size: 13px;
+  }
+  button:hover { background: #c44a08; }
+  #info {
+    position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.55); color: #fff;
+    padding: 6px 16px; border-radius: 20px; font-size: 12px;
+    pointer-events: none; z-index: 100;
+  }
+  #cake-overlay {
+    position: fixed; pointer-events: none;
+    border: 2px dashed rgba(232,89,12,0.5);
+    border-radius: 4px;
+  }
+  #arc-debug {
+    position: fixed; inset: 0; pointer-events: none;
+    z-index: 1;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+<canvas id="arc-debug"></canvas>
+<div id="cake-overlay"></div>
+<div id="info">Arc Layout Tester — adjust sliders, changes apply instantly</div>
+
+<!-- Bubbles injected by JS -->
+
+<div id="controls">
+  <div class="ctrl">
+    <label>Bubbles</label>
+    <input type="range" id="s-count" min="1" max="12" value="6">
+    <span id="v-count">6</span>
+  </div>
+  <div class="ctrl">
+    <label>Birthday?</label>
+    <input type="checkbox" id="s-birthday" checked>
+  </div>
+  <div class="ctrl">
+    <label>Anchor Y%</label>
+    <input type="range" id="s-anchorY" min="20" max="80" value="50">
+    <span id="v-anchorY">50</span>
+  </div>
+  <div class="ctrl">
+    <label>rx mult</label>
+    <input type="range" id="s-rxMult" min="0.5" max="3.0" step="0.05" value="1.5">
+    <span id="v-rxMult">1.50</span>
+  </div>
+  <div class="ctrl">
+    <label>ry mult</label>
+    <input type="range" id="s-ryMult" min="0.5" max="3.0" step="0.05" value="1.3">
+    <span id="v-ryMult">1.30</span>
+  </div>
+  <div class="ctrl">
+    <label>Half-span°</label>
+    <input type="range" id="s-span" min="30" max="150" value="90">
+    <span id="v-span">90</span>
+  </div>
+  <div class="ctrl">
+    <label>Gap px</label>
+    <input type="range" id="s-gap" min="0" max="40" value="12">
+    <span id="v-gap">12</span>
+  </div>
+  <div class="ctrl">
+    <label>Bubble px</label>
+    <input type="range" id="s-bsize" min="40" max="180" value="120">
+    <span id="v-bsize">120</span>
+  </div>
+  <button onclick="copyConfig()">Copy Config</button>
+</div>
+
+<script>
+// ── Fake cake geometry (matches room.html Three.js scene) ──
+// We draw a 2D approximation of the cake and compute the same bounding
+// box that updateCakeScreenPos() would project from Three.js.
+// Sliders let you tune every parameter that matters for the arc layout.
+
+const canvas  = document.getElementById('scene');
+const dbg     = document.getElementById('arc-debug');
+const overlay = document.getElementById('cake-overlay');
+const ctx     = canvas.getContext('2d');
+const dctx    = dbg.getContext('2d');
+
+// ── Layout state ──
+let cfg = {
+  count:   6,
+  birthday: true,
+  anchorYpct: 50,  // % down viewport where arc center sits
+  rxMult:  1.5,
+  ryMult:  1.3,
+  halfSpan: 90,
+  gap:     12,
+  bsize:   120,
+};
+
+// ── Cake screen bounds (computed by drawCake) ──
+let cake = { cx:0, cy:0, top:0, bottom:0, left:0, right:0 };
+
+function resize() {
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  dbg.width     = window.innerWidth;
+  dbg.height    = window.innerHeight;
+  render();
+}
+
+// Draw a 2D cake approximation and return its bounding box.
+function drawCake() {
+  const vw = canvas.width, vh = canvas.height;
+
+  // Cake is centered horizontally, sits in the middle-lower area.
+  // Scale it so it looks like the Three.js cake at a typical viewport.
+  const scale = Math.min(vw, vh) * 0.0055; // tune to match visual size
+
+  const cx   = vw * 0.50;
+  const base = vh * (cfg.anchorYpct / 100); // anchor = arc center Y
+
+  // Tier geometry (world units → pixels via scale)
+  const plate  = { rx: 6.5*scale, ry: 1.2*scale, y: base };
+  const tier1  = { rx: 5*scale,   h: 3.5*scale,  y: base - 3.5*scale/2 };
+  const tier2  = { rx: 3.5*scale, h: 3*scale,    y: tier1.y - 3.5*scale/2 - 3*scale/2 };
+  const candleTopY = tier2.y - tier2.h/2 - 2.5*scale;
+
+  ctx.clearRect(0, 0, vw, vh);
+
+  // Background
+  ctx.fillStyle = '#e8f4f8';
+  ctx.fillRect(0, 0, vw, vh);
+
+  // Plate
+  ctx.beginPath();
+  ctx.ellipse(cx, plate.y, plate.rx, plate.ry, 0, 0, Math.PI*2);
+  ctx.fillStyle = '#98FF98';
+  ctx.fill();
+
+  // Bottom tier
+  ctx.beginPath();
+  ctx.ellipse(cx, tier1.y + tier1.h/2, tier1.rx, tier1.ry||tier1.rx*0.28, 0, 0, Math.PI*2);
+  ctx.fillStyle = '#87CEEB';
+  ctx.fill();
+  ctx.fillRect(cx - tier1.rx, tier1.y - tier1.h/2, tier1.rx*2, tier1.h);
+  ctx.beginPath();
+  ctx.ellipse(cx, tier1.y - tier1.h/2, tier1.rx, tier1.rx*0.28, 0, 0, Math.PI*2);
+  ctx.fillStyle = '#87CEEB';
+  ctx.fill();
+
+  // Top tier
+  ctx.beginPath();
+  ctx.ellipse(cx, tier2.y + tier2.h/2, tier2.rx, tier2.rx*0.28, 0, 0, Math.PI*2);
+  ctx.fillStyle = '#FFFACD';
+  ctx.fill();
+  ctx.fillRect(cx - tier2.rx, tier2.y - tier2.h/2, tier2.rx*2, tier2.h);
+  ctx.beginPath();
+  ctx.ellipse(cx, tier2.y - tier2.h/2, tier2.rx, tier2.rx*0.28, 0, 0, Math.PI*2);
+  ctx.fillStyle = '#FFFACD';
+  ctx.fill();
+
+  // Candles
+  [-.8, 0, .8].forEach(off => {
+    const x = cx + off*scale;
+    ctx.fillStyle = ['#FF6347','#4169E1','#FF8C00'][Math.round(off+1)];
+    ctx.fillRect(x - 0.3*scale, candleTopY, 0.6*scale, 2.5*scale);
+    // Flame
+    ctx.beginPath();
+    ctx.ellipse(x, candleTopY - 0.4*scale, 0.25*scale, 0.5*scale, 0, 0, Math.PI*2);
+    ctx.fillStyle = '#FFD700';
+    ctx.fill();
+  });
+
+  // Piping border
+  ctx.strokeStyle = '#FF1493';
+  ctx.lineWidth = 0.5*scale;
+  ctx.beginPath();
+  ctx.ellipse(cx, tier1.y - tier1.h/2, tier1.rx, tier1.rx*0.28, 0, 0, Math.PI*2);
+  ctx.stroke();
+
+  // Store bounding box for arc math
+  const halfW = tier1.rx; // widest point = bottom tier radius in screen px
+  cake = {
+    cx,
+    cy: base,
+    top:    candleTopY,
+    bottom: plate.y + plate.ry,
+    left:   cx - halfW,
+    right:  cx + halfW,
+    halfW,
+    halfH:  (base - candleTopY), // from center to candle top
+  };
+
+  // Show bounding box
+  overlay.style.left   = `${cake.left}px`;
+  overlay.style.top    = `${cake.top}px`;
+  overlay.style.width  = `${cake.right - cake.left}px`;
+  overlay.style.height = `${cake.bottom - cake.top}px`;
+}
+
+// ── Bubble elements ──
+let bubbles = [];
+function rebuildBubbles() {
+  bubbles.forEach(b => b.remove());
+  bubbles = [];
+  const names = ['Alice','Bob','Carol','Dave','Eve','Frank','Grace','Hana','Ivan','Jess','Kim','Leo'];
+  for (let i = 0; i < cfg.count; i++) {
+    const el = document.createElement('div');
+    el.className = 'bubble' + (i === 0 && cfg.birthday ? ' birthday' : '');
+    el.style.width  = cfg.bsize + 'px';
+    el.style.height = cfg.bsize + 'px';
+    el.style.fontSize = Math.max(10, cfg.bsize * 0.1) + 'px';
+    el.textContent = names[i % names.length];
+    document.body.appendChild(el);
+    bubbles.push(el);
+  }
+}
+
+function placeBubbles() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+
+  const cx = cake.cx;
+  const cy = cake.cy;
+
+  // rx: cake half-width × rxMult
+  // ry: distance from center to candle top × ryMult
+  const cakeRx = cake.halfW * cfg.rxMult;
+  const cakeRy = cake.halfH * cfg.ryMult;
+
+  // Spacing constraint: bubbles must not overlap each other
+  const spanRad = (cfg.halfSpan * 2) * Math.PI / 180;
+  const slots   = Math.max(cfg.count - 1, 1);
+  const rSpacing = (slots * (cfg.bsize + cfg.gap)) / spanRad;
+
+  const rx = Math.max(cakeRx, rSpacing);
+  const ry = Math.max(cakeRy, rSpacing * 0.85);
+
+  // Draw arc guide on debug canvas
+  dctx.clearRect(0, 0, dbg.width, dbg.height);
+  dctx.strokeStyle = 'rgba(232,89,12,0.25)';
+  dctx.lineWidth = 1.5;
+  dctx.setLineDash([6,4]);
+  dctx.beginPath();
+  // Draw the ellipse arc from -halfSpan to +halfSpan (top-centred)
+  const startA = -Math.PI/2 - cfg.halfSpan * Math.PI/180;
+  const endA   = -Math.PI/2 + cfg.halfSpan * Math.PI/180;
+  // Parametric ellipse — approximate with segments
+  const steps = 120;
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    const a = startA + t * (endA - startA);
+    // Ellipse: x = cx + rx·cos(a-π/2 offset), but our angle convention
+    // is 0=top, so: px = cx + rx·sin(θ), py = cy - ry·cos(θ)
+    const θ = -cfg.halfSpan + t * cfg.halfSpan * 2;
+    const rad = θ * Math.PI / 180;
+    const px = cx + rx * Math.sin(rad);
+    const py = cy - ry * Math.cos(rad);
+    s === 0 ? dctx.moveTo(px, py) : dctx.lineTo(px, py);
+  }
+  dctx.stroke();
+  dctx.setLineDash([]);
+
+  // Draw center cross
+  dctx.strokeStyle = 'rgba(232,89,12,0.5)';
+  dctx.lineWidth = 1;
+  dctx.beginPath();
+  dctx.moveTo(cx-12, cy); dctx.lineTo(cx+12, cy);
+  dctx.moveTo(cx, cy-12); dctx.lineTo(cx, cy+12);
+  dctx.stroke();
+
+  // Place bubbles
+  const place = (bubble, angleDeg, i) => {
+    const rad = angleDeg * Math.PI / 180;
+    let px = cx + rx * Math.sin(rad);
+    let py = cy - ry * Math.cos(rad);
+    const half = cfg.bsize / 2 + 4;
+    px = Math.max(half, Math.min(vw - half, px));
+    py = Math.max(half, Math.min(vh - half - 80, py));
+    bubble.style.left   = px + 'px';
+    bubble.style.top    = py + 'px';
+    bubble.style.width  = cfg.bsize + 'px';
+    bubble.style.height = cfg.bsize + 'px';
+  };
+
+  const hasBirthday = cfg.birthday;
+  if (hasBirthday && bubbles.length > 0) {
+    place(bubbles[0], 0, 0);
+    const others = bubbles.slice(1);
+    const lCount = Math.ceil(others.length / 2);
+    const rCount = others.length - lCount;
+    others.slice(0, lCount).forEach((b, i) => {
+      const t = lCount === 1 ? 0.5 : i / (lCount - 1);
+      place(b, -cfg.halfSpan + t * (cfg.halfSpan - 15), i+1);
+    });
+    others.slice(lCount).forEach((b, i) => {
+      const t = rCount === 1 ? 0.5 : i / (rCount - 1);
+      place(b, 15 + t * (cfg.halfSpan - 15), lCount+i+1);
+    });
+  } else {
+    bubbles.forEach((b, i) => {
+      const t = bubbles.length === 1 ? 0.5 : i / (bubbles.length - 1);
+      place(b, -cfg.halfSpan + t * cfg.halfSpan * 2, i);
+    });
+  }
+}
+
+function render() {
+  drawCake();
+  placeBubbles();
+}
+
+// ── Wire sliders ──
+function wire(id, key, fmt) {
+  const el  = document.getElementById('s-' + id);
+  const val = document.getElementById('v-' + id);
+  el.value  = cfg[key];
+  val.textContent = fmt ? fmt(cfg[key]) : cfg[key];
+  el.addEventListener('input', () => {
+    cfg[key] = parseFloat(el.value);
+    val.textContent = fmt ? fmt(cfg[key]) : cfg[key];
+    if (key === 'count' || key === 'birthday') rebuildBubbles();
+    render();
+  });
+}
+
+document.getElementById('s-birthday').addEventListener('change', e => {
+  cfg.birthday = e.target.checked;
+  rebuildBubbles();
+  render();
+});
+document.getElementById('s-count').addEventListener('input', e => {
+  cfg.count = parseInt(e.target.value);
+  document.getElementById('v-count').textContent = cfg.count;
+  rebuildBubbles();
+  render();
+});
+
+wire('anchorY', 'anchorYpct');
+wire('rxMult',  'rxMult',  v => v.toFixed(2));
+wire('ryMult',  'ryMult',  v => v.toFixed(2));
+wire('span',    'halfSpan');
+wire('gap',     'gap');
+wire('bsize',   'bsize');
+
+function copyConfig() {
+  const out = `// Arc config from tester
+anchorYpct: ${cfg.anchorYpct}
+rxMult:     ${cfg.rxMult}
+ryMult:     ${cfg.ryMult}
+halfSpan:   ${cfg.halfSpan}
+gap:        ${cfg.gap}
+bsize:      ${cfg.bsize}`;
+  navigator.clipboard.writeText(out);
+  alert('Config copied to clipboard!');
+}
+
+// ── Init ──
+rebuildBubbles();
+window.addEventListener('resize', resize);
+resize();
+</script>
+</body>
+</html>
