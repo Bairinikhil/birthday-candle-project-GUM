@@ -650,6 +650,7 @@
             z-index: 5;
             pointer-events: none;
             opacity: 0;
+            overflow: hidden;
         }
         body[data-stage="room"] .video-container {
             animation: fade-in-bubbles 0.8s ease 0.4s forwards;
@@ -2119,19 +2120,19 @@
             <div class="cake-cards-container">
                 <div class="cake-card selected" data-cake="classic" onclick="selectCake('classic')" role="button" tabindex="0">
                     <div class="cake-card-thumb">
-                        <img src="assets/cake-previews/vanilla.png" alt="Vanilla cake preview" width="128" height="128" loading="lazy" decoding="async">
+                        <img src="/assets/cake-previews/vanilla.png" alt="Vanilla cake preview" width="128" height="128" loading="lazy" decoding="async">
                     </div>
                     <div class="cake-card-name">Vanilla</div>
                 </div>
                 <div class="cake-card" data-cake="teal" onclick="selectCake('teal')" role="button" tabindex="0">
                     <div class="cake-card-thumb">
-                        <img src="assets/cake-previews/mint.png" alt="Mint cake preview" width="128" height="128" loading="lazy" decoding="async">
+                        <img src="/assets/cake-previews/mint.png" alt="Mint cake preview" width="128" height="128" loading="lazy" decoding="async">
                     </div>
                     <div class="cake-card-name">Mint</div>
                 </div>
                 <div class="cake-card" data-cake="chocolate" onclick="selectCake('chocolate')" role="button" tabindex="0">
                     <div class="cake-card-thumb">
-                        <img src="assets/cake-previews/chocolate.png" alt="Chocolate cake preview" width="128" height="128" loading="lazy" decoding="async">
+                        <img src="/assets/cake-previews/chocolate.png" alt="Chocolate cake preview" width="128" height="128" loading="lazy" decoding="async">
                     </div>
                     <div class="cake-card-name">Chocolate</div>
                 </div>
@@ -3268,27 +3269,12 @@
                 this.resetBtn.addEventListener('click', () => this.reset());
 
                 try {
-                    await this.initCamera();
                     await this.initFaceMesh();
                     await this.initAudio();
-                    this.statusText.textContent = 'Camera ready! Waiting for video chat to connect...';
+                    this.statusText.textContent = 'Waiting for video chat to connect...';
                 } catch (error) {
                     console.error('Initialization error:', error);
                     this.statusText.textContent = 'Error: ' + error.message;
-                }
-            }
-
-            async initCamera() {
-                try {
-                    const stream = await navigator.mediaDevices.getUserMedia({
-                        video: { width: 1280, height: 720 }
-                    });
-                    this.video.srcObject = stream;
-                    await new Promise(resolve => {
-                        this.video.onloadedmetadata = () => resolve();
-                    });
-                } catch (error) {
-                    throw new Error('Camera access denied or not available');
                 }
             }
 
@@ -3307,18 +3293,38 @@
                 });
 
                 this.faceMesh.onResults((results) => this.onFaceMeshResults(results));
+                // Camera loop starts in startFaceMeshFromTrack() once LiveKit video is ready
+            }
 
-                this.camera = new Camera(this.video, {
-                    onFrame: async () => {
-                        if (this.isLit) {
-                            await this.faceMesh.send({ image: this.video });
+            // Feed the LiveKit local video track into the video element and start face mesh.
+            // No second getUserMedia — reuses the same camera stream LiveKit already opened.
+            async startFaceMeshFromTrack(livekitVideoTrack) {
+                try {
+                    const mst = livekitVideoTrack.mediaStreamTrack;
+                    this.video.srcObject = new MediaStream([mst]);
+                    await new Promise(resolve => {
+                        if (this.video.readyState >= 1) { resolve(); return; }
+                        this.video.onloadedmetadata = () => resolve();
+                    });
+                    this.video.play().catch(() => {});
+
+                    // Use rAF instead of MediaPipe Camera class — avoids an internal getUserMedia call
+                    this.faceMeshRaf = null;
+                    const sendFrames = async () => {
+                        if (this.video.readyState >= 2 && this.faceMesh) {
+                            if (this.isLit) {
+                                await this.faceMesh.send({ image: this.video });
+                            }
                         }
-                    },
-                    width: 1280,
-                    height: 720
-                });
+                        this.faceMeshRaf = requestAnimationFrame(sendFrames);
+                    };
+                    this.faceMeshRaf = requestAnimationFrame(sendFrames);
 
-                this.camera.start();
+                    this.statusText.textContent = 'All set! Click "Ready to Blow" when you\'re ready.';
+                    console.log('✅ Face mesh started from LiveKit video track (no duplicate camera)');
+                } catch (error) {
+                    console.error('❌ Failed to start face mesh from LiveKit track:', error);
+                }
             }
 
             async initAudio() {
@@ -3346,24 +3352,30 @@
             // Cleanup audio resources when leaving the room
             cleanupAudio() {
                 console.log('🧹 Cleaning up audio resources...');
-                
+
                 // Stop the cloned audio track
                 if (this.clonedAudioTrack) {
                     this.clonedAudioTrack.stop();
                     this.clonedAudioTrack = null;
                     console.log('✅ Cloned audio track stopped');
                 }
-                
+
                 // Close the audio context
                 if (this.audioContext && this.audioContext.state !== 'closed') {
                     this.audioContext.close();
                     this.audioContext = null;
                     console.log('✅ AudioContext closed');
                 }
-                
+
                 this.analyser = null;
                 this.microphone = null;
                 this.audioInitPending = true;
+
+                // Stop face mesh frame loop
+                if (this.faceMeshRaf) {
+                    cancelAnimationFrame(this.faceMeshRaf);
+                    this.faceMeshRaf = null;
+                }
             }
 
             // Initialize audio analysis from a CLONED MediaStreamTrack
@@ -3375,6 +3387,10 @@
 
                     // Create AudioContext and connect to the CLONED track
                     this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    // AudioContext starts suspended in many browsers — must resume explicitly
+                    if (this.audioContext.state === 'suspended') {
+                        this.audioContext.resume().catch(e => console.warn('AudioContext resume failed:', e));
+                    }
                     this.analyser = this.audioContext.createAnalyser();
 
                     // Create MediaStream from the CLONED track
@@ -3780,12 +3796,17 @@
             // If LiveKit audio track was cloned before candleSystem existed, init it now
             if (window._pendingBlowDetectionTrack) {
                 console.log('🎤 Initializing blow detection with pending audio track...');
+                const pendingTrack = window._pendingBlowDetectionTrack;
+                window._pendingBlowDetectionTrack = null; // clear before attempt
                 setTimeout(() => {
-                    if (candleSystem.initializeAudioFromClonedTrack) {
-                        candleSystem.initializeAudioFromClonedTrack(window._pendingBlowDetectionTrack);
+                    if (candleSystem && candleSystem.initializeAudioFromClonedTrack) {
+                        try {
+                            candleSystem.initializeAudioFromClonedTrack(pendingTrack);
+                        } catch (e) {
+                            console.error('❌ Failed to init blow detection from pending track:', e);
+                        }
                     }
-                    window._pendingBlowDetectionTrack = null;
-                }, 500);
+                }, 200);
             }
 
             console.log('💾 Saving original extinguishFlame:', typeof window.extinguishFlame);
@@ -3969,7 +3990,8 @@
                 if (action === 'create') {
                     console.log('Creating new room...');
                     const birthdayAge = sessionStorage.getItem('birthdayAge');
-                    socket.emit('create-room', { userName, birthdayAge });
+                    const birthdayPersonName = sessionStorage.getItem('birthdayPersonName') || userName;
+                    socket.emit('create-room', { userName, birthdayPersonName, birthdayAge });
                 } else if (roomId) {
                     console.log('Joining room:', roomId);
                     socket.emit('join-room', { roomId, userName });
@@ -4075,9 +4097,12 @@
                 roomData = data.roomData;
                 window.roomData = data.roomData;
                 updateParticipantsList();
-                
-                // Update video badges
+
                 if (window.videoManager) {
+                    // Remove by socket ID (LiveKit identity == socket ID)
+                    if (data.leftUser && data.leftUser.socketId) {
+                        window.videoManager.removeParticipantElement(data.leftUser.socketId);
+                    }
                     window.videoManager.updateAllVideoBirthdayBadges();
                 }
             });
@@ -4363,6 +4388,11 @@
             const readyBtn = document.getElementById('ready-btn');
             if (readyBtn) {
                 readyBtn.addEventListener('click', function() {
+                    // Resume AudioContext on user gesture — required by Safari & strict autoplay policy
+                    if (window.candleSystem && window.candleSystem.audioContext &&
+                        window.candleSystem.audioContext.state === 'suspended') {
+                        window.candleSystem.audioContext.resume().catch(() => {});
+                    }
                     console.log('🎂 Ready button clicked!');
                     readyBtn.disabled = true;
                     readyBtn.textContent = '⏳ Starting...';
@@ -4941,9 +4971,12 @@
                     await this.room.connect(url, token);
                     console.log('✅ Connected to LiveKit room');
 
-                    // Publish local tracks
-                    // First enable camera and microphone with default settings
-                    await this.room.localParticipant.enableCameraAndMicrophone();
+                    // Publish local tracks — force front camera on mobile
+                    await this.room.localParticipant.enableCameraAndMicrophone({
+                        videoCaptureDefaults: {
+                            facingMode: 'user',
+                        }
+                    });
                     console.log('✅ Camera and microphone enabled');
 
                     this.isConnected = true;
@@ -5031,17 +5064,31 @@
                         true
                     );
                     console.log('✅ Local video added');
+
+                    // Feed the same LiveKit video track to face mesh — no second camera stream
+                    if (window.candleSystem && window.candleSystem.startFaceMeshFromTrack) {
+                        window.candleSystem.startFaceMeshFromTrack(publication.track);
+                    }
                 }
 
                 // Share audio track with blow detection system using CLONED track
                 // IMPORTANT: We clone AFTER the track is published to not interfere with broadcast
                 if (publication.kind === 'audio' && publication.track) {
                     console.log('🎤 Audio track published successfully for broadcast');
-                    
-                    // Small delay to ensure the track is fully established for broadcast first
-                    setTimeout(() => {
-                        this.initBlowDetectionWithClonedTrack(publication.track);
-                    }, 500);
+
+                    // Wait until the underlying MediaStreamTrack is live before cloning.
+                    // A blind 500ms delay fails on slow devices/connections; poll instead.
+                    const waitForLive = (track, attempts = 0) => {
+                        const mst = track.mediaStreamTrack;
+                        if (mst && mst.readyState === 'live') {
+                            this.initBlowDetectionWithClonedTrack(track);
+                        } else if (attempts < 20) {
+                            setTimeout(() => waitForLive(track, attempts + 1), 250);
+                        } else {
+                            console.warn('⚠️ Audio track never became live after 5s — blow detection unavailable');
+                        }
+                    };
+                    waitForLive(publication.track);
                 }
             }
             
@@ -5078,14 +5125,24 @@
             }
 
             createParticipantElement(identity, name, videoElement, isLocal = false) {
-                // Remove existing element if present
+                // Remove existing element by identity
                 this.removeParticipantElement(identity);
+
+                // Also remove any stale bubble with the same display name (handles mobile→desktop rejoin
+                // where the old LiveKit identity hasn't timed out yet)
+                const cleanName = name.replace(' (You)', '');
+                this.videoContainer.querySelectorAll('.video-participant').forEach(el => {
+                    if (el.dataset.name === cleanName && el.id !== `video-${identity}`) {
+                        console.log(`🧹 Removing stale duplicate bubble for "${cleanName}"`);
+                        el.remove();
+                    }
+                });
 
                 const participantDiv = document.createElement('div');
                 participantDiv.className = 'video-participant';
                 participantDiv.id = `video-${identity}`;
                 participantDiv.dataset.identity = identity;
-                participantDiv.dataset.name = name.replace(' (You)', ''); // Store clean name for matching
+                participantDiv.dataset.name = cleanName;
 
                 if (isLocal) {
                     videoElement.style.transform = 'scaleX(-1)'; // Mirror local video
@@ -5222,26 +5279,33 @@
 
                 const vw = window.innerWidth;
                 const vh = window.innerHeight;
-                const isMobile = vw <= 480;
+                // clientWidth is the reliable visible width on mobile (innerWidth can be off on iOS)
+                const svw = Math.min(vw, document.documentElement.clientWidth || vw);
+                const isMobile = svw <= 480;
 
                 // ── Fixed viewport-based layout. Cake always renders bottom-center. ──
-                const cx = vw * 0.50;
-                const cy = isMobile ? vh * 0.46 : vh * 0.55;
+                const cx = svw * 0.50;
+                // cy lower means the arc sits closer to the cake; ryTop controls arc height
+                const cy = isMobile ? vh * 0.38 : vh * 0.55;
 
-                // Elliptical reverse-U.
-                // TOP half (above cy) needs LARGE ry so crown clears the candles.
-                // BOTTOM half (below cy) needs SMALL ry so bubbles stay on screen.
-                const rx     = isMobile ? vw * 0.42 : vw * 0.40;
-                const ryTop  = isMobile ? vh * 0.32 : vh * 0.45;
-                const ryBot  = isMobile ? vh * 0.15 : vh * 0.32;
+                // Elliptical reverse-U — tuned to match reference arc shape
+                const ryTop  = isMobile ? vh * 0.18 : vh * 0.58;
+                const ryBot  = isMobile ? vh * 0.08 : vh * 0.32;
 
-                // Bubbles
-                const baseSize = isMobile ? 72 : 120;
+                // Smaller bubbles = more visible spacing between them
+                const baseSize = isMobile ? 64 : 120;
                 const minSize  = isMobile ? 50 : 78;
-                const bubbleDiam = Math.max(minSize, baseSize - Math.max(0, totalCount - 5) * 5);
+                const bubbleDiam = Math.max(minSize, baseSize - Math.max(0, totalCount - 5) * 4);
 
-                const halfSpan = isMobile ? 68 : 135;
-                const crownGap = 35;
+                // 80° arc: wide enough for spacing, cos80°=0.17 keeps outer above cake
+                const halfSpan = isMobile ? 80 : 135;
+                const crownGap = isMobile ? 14 : 35;
+
+                // rx computed so outer bubbles land exactly edgeMargin px from screen edge
+                const edgeMargin = isMobile ? 38 : 20;
+                const rx = isMobile
+                    ? (svw / 2 - bubbleDiam / 2 - edgeMargin) / Math.sin(halfSpan * Math.PI / 180)
+                    : vw * 0.40;
 
                 const place = (bubble, angleDeg, delay) => {
                     const rad = angleDeg * Math.PI / 180;
@@ -5251,8 +5315,8 @@
                     const ry = cosA > 0 ? ryTop : ryBot;
                     let px = cx + rx   * sinA;
                     let py = cy - ry   * cosA;
-                    const half = bubbleDiam / 2 + (isMobile ? 14 : 6);
-                    px = Math.max(half, Math.min(vw - half, px));
+                    const half = bubbleDiam / 2 + (isMobile ? 38 : 6);
+                    px = Math.max(half, Math.min(svw - half, px));
                     py = Math.max(half, Math.min(vh - half - 30, py));
                     bubble.style.left      = `${px}px`;
                     bubble.style.top       = `${py}px`;
@@ -5263,24 +5327,40 @@
                 };
 
                 if (hasBirthday) {
-                    place(birthdayBubble, 0, 0);
+                    // Pin birthday bubble above the cake arc — moves with the arc center on mobile
+                    const bdSize = bubbleDiam;
+                    birthdayBubble.style.left      = `${cx}px`;
+                    birthdayBubble.style.top       = `${isMobile ? Math.round(vh * 0.14) : 8}px`;
+                    birthdayBubble.style.width     = `${bdSize}px`;
+                    birthdayBubble.style.height    = `${bdSize}px`;
+                    birthdayBubble.style.transform = 'translate(-50%, 0)';
+                    birthdayBubble.style.animationDelay = '0s';
                     const count = otherBubbles.length;
                     if (count > 0) {
-                        const leftCount  = Math.ceil(count / 2);
-                        const rightCount = count - leftCount;
-                        // Left arm: -halfSpan → -crownGap (avoids near-crown overlap)
-                        otherBubbles.slice(0, leftCount).forEach((bubble, i) => {
-                            const t = leftCount === 1 ? 0.5 : i / (leftCount - 1);
-                            place(bubble, -halfSpan + t * (halfSpan - crownGap), i + 1);
-                        });
-                        // Right arm: +crownGap → +halfSpan
-                        otherBubbles.slice(leftCount).forEach((bubble, i) => {
-                            const t = rightCount === 1 ? 0.5 : i / (rightCount - 1);
-                            place(bubble, crownGap + t * (halfSpan - crownGap), leftCount + i + 1);
+                        const armRange = halfSpan - crownGap;
+                        // Uniform distribution: map each bubble to a virtual angle in
+                        // [-armRange, +armRange], then push outward by ±crownGap to
+                        // clear the birthday person. Even N → perfectly symmetric.
+                        // Odd N → right gets the extra centre-most bubble.
+                        otherBubbles.forEach((bubble, i) => {
+                            const t = count === 1 ? 0.5 : i / (count - 1);
+                            const v = (t - 0.5) * 2 * armRange; // -armRange … +armRange
+                            const angle = v >= 0 ? v + crownGap : v - crownGap;
+                            place(bubble, angle, i + 1);
                         });
                     }
                 } else {
                     allBubbles.forEach((bubble, i) => {
+                        if (totalCount === 1) {
+                            // Single person, no birthday set — pin above the candles
+                            bubble.style.left      = `${cx}px`;
+                            bubble.style.top       = `${isMobile ? Math.round(vh * 0.14) : 8}px`;
+                            bubble.style.width     = `${bubbleDiam}px`;
+                            bubble.style.height    = `${bubbleDiam}px`;
+                            bubble.style.transform = 'translate(-50%, 0)';
+                            bubble.style.animationDelay = '0s';
+                            return;
+                        }
                         const t = totalCount === 1 ? 0.5 : i / (totalCount - 1);
                         place(bubble, -halfSpan + t * halfSpan * 2, i);
                     });

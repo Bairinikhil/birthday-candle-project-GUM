@@ -148,14 +148,15 @@
     };
 
     const LoginPage = () => {
-      const [name, setName] = useState('');
+      const [birthdayName, setBirthdayName] = useState('');
+      const [yourName, setYourName] = useState('');
       const [error, setError] = useState('');
 
       const modalVariants = {
         hidden: { scale: 0.8, opacity: 0, y: 50 },
-        visible: { 
-          scale: 1, 
-          opacity: 1, 
+        visible: {
+          scale: 1,
+          opacity: 1,
           y: 0,
           transition: { type: "spring", stiffness: 260, damping: 20 }
         }
@@ -165,10 +166,13 @@
       const confettiChars = ['🎈', '✨', '🌸', '●'];
 
       const handleCreate = () => {
-        const trimmed = name.trim();
-        if (!trimmed) { setError('Please enter the birthday person\'s name'); return; }
+        const trimmedBirthday = birthdayName.trim();
+        const trimmedYours = yourName.trim();
+        if (!trimmedBirthday) { setError("Please enter the birthday person's name"); return; }
+        if (!trimmedYours) { setError('Please enter your name'); return; }
         setError('');
-        sessionStorage.setItem('userName', trimmed);
+        sessionStorage.setItem('birthdayPersonName', trimmedBirthday);
+        sessionStorage.setItem('userName', trimmedYours);
         sessionStorage.setItem('action', 'create');
         sessionStorage.removeItem('birthdayAge');
         sessionStorage.removeItem('roomId');
@@ -181,7 +185,7 @@
 
       return (
         <div className="min-h-screen min-h-[100dvh] w-full flex flex-col items-center justify-center overflow-hidden bg-[#F3E8FF] relative">
-          
+
           {/* Background Floating Confetti */}
           <div className="absolute inset-0 pointer-events-none">
             {[...Array(12)].map((_, i) => (
@@ -202,13 +206,13 @@
           <BannerDecoration />
 
           {/* Login Modal */}
-          <MotionDiv 
+          <MotionDiv
             variants={modalVariants}
             initial="hidden"
             animate="visible"
             className="relative z-10 w-[92%] max-w-[420px] bg-[#FFFDF5] rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl border-4 border-white p-6 sm:p-8 md:p-10 mt-[60px] sm:mt-16"
           >
-            
+
             {/* Title */}
             <div className="text-center mb-5 sm:mb-6">
               <p className="text-gray-400 font-bold text-[10px] tracking-[0.3em] uppercase">
@@ -216,20 +220,34 @@
               </p>
             </div>
 
-            {/* Form Field */}
-            <div>
+            {/* Form Fields */}
+            <div className="space-y-4">
               <div className="relative group">
                 <label className="block text-[10px] font-bold text-gray-400 ml-4 mb-1 uppercase tracking-widest">Birthday Person's Name</label>
                 <div className="relative">
                   <UserIcon />
-                  <input 
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                  <input
+                    value={birthdayName}
+                    onChange={(e) => setBirthdayName(e.target.value)}
                     onKeyDown={handleKeyDown}
-                    type="text" 
-                    placeholder="Who's the birthday star?" 
+                    type="text"
+                    placeholder="Who's the birthday star?"
                     autoFocus
                     className="w-full pl-12 pr-4 py-[14px] sm:py-4 rounded-2xl border-2 border-[#FFD700] bg-white text-gray-700 font-medium text-base focus:outline-none focus:ring-4 focus:ring-pink-50 transition-all placeholder:text-gray-300"
+                  />
+                </div>
+              </div>
+              <div className="relative group">
+                <label className="block text-[10px] font-bold text-gray-400 ml-4 mb-1 uppercase tracking-widest">Your Name</label>
+                <div className="relative">
+                  <UserIcon />
+                  <input
+                    value={yourName}
+                    onChange={(e) => setYourName(e.target.value)}
+                    onKeyDown={handleKeyDown}
+                    type="text"
+                    placeholder="What should we call you?"
+                    className="w-full pl-12 pr-4 py-[14px] sm:py-4 rounded-2xl border-2 border-[#FFB7B2] bg-white text-gray-700 font-medium text-base focus:outline-none focus:ring-4 focus:ring-pink-50 transition-all placeholder:text-gray-300"
                   />
                 </div>
               </div>
@@ -248,7 +266,7 @@
 
             {/* Action Button */}
             <div className="mt-6 sm:mt-8">
-              <MotionButton 
+              <MotionButton
                 onClick={handleCreate}
                 whileHover={{ y: -2 }}
                 whileTap={{ scale: 0.96 }}
