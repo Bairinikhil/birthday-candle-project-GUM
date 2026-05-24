@@ -4918,13 +4918,22 @@
         let audioUnlocked = false;
         function unlockAudio() {
             if (audioUnlocked) return;
-            audioUnlocked = true;
             const birthdaySong = document.getElementById('birthday-song');
             if (birthdaySong) {
-                birthdaySong.play().then(() => {
+                const previousMuted = birthdaySong.muted;
+                const previousVolume = birthdaySong.volume;
+                birthdaySong.muted = true;
+                return birthdaySong.play().then(() => {
                     birthdaySong.pause();
                     birthdaySong.currentTime = 0;
-                }).catch(() => {});
+                    birthdaySong.muted = previousMuted;
+                    birthdaySong.volume = previousVolume;
+                    audioUnlocked = true;
+                }).catch(() => {
+                    birthdaySong.muted = previousMuted;
+                    birthdaySong.volume = previousVolume;
+                    audioUnlocked = false;
+                });
             }
         }
         document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
