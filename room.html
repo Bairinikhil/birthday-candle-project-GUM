@@ -4914,15 +4914,39 @@
             /* Room card no longer shows live connection state */
         }
 
+        // Unlock audio on first user gesture (required for mobile browsers)
+        let audioUnlocked = false;
+        function unlockAudio() {
+            if (audioUnlocked) return;
+            audioUnlocked = true;
+            const birthdaySong = document.getElementById('birthday-song');
+            if (birthdaySong) {
+                birthdaySong.play().then(() => {
+                    birthdaySong.pause();
+                    birthdaySong.currentTime = 0;
+                }).catch(() => {});
+            }
+        }
+        document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+        document.addEventListener('click', unlockAudio, { once: true });
+
         function playBirthdaySong() {
             const birthdaySong = document.getElementById('birthday-song');
             if (birthdaySong) {
                 birthdaySong.volume = 0.5;
-                birthdaySong.currentTime = 0; // Start from beginning
-                birthdaySong.play().catch(err => console.log('Could not play birthday song:', err));
+                birthdaySong.currentTime = 0;
+                const playPromise = birthdaySong.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(() => {
+                        // Mobile blocked autoplay — try resuming via user-gesture unlock
+                        unlockAudio();
+                        birthdaySong.currentTime = 0;
+                        birthdaySong.play().catch(err => console.log('Birthday song blocked on mobile:', err));
+                    });
+                }
             }
         }
-        
+
         // Expose to window for module script access
         window.playBirthdaySong = playBirthdaySong;
 
@@ -6001,11 +6025,9 @@
                 setTimeout(() => piece.remove(), 5000);
             }
 
-            // Play birthday song
-            const song = document.getElementById('birthday-song');
-            if (song) {
-                song.currentTime = 0;
-                song.play().catch(() => {});
+            // Play birthday song (use unified function for mobile compatibility)
+            if (typeof window.playBirthdaySong === 'function') {
+                window.playBirthdaySong();
             }
 
             // Celebration chime
