@@ -4914,44 +4914,49 @@
             /* Room card no longer shows live connection state */
         }
 
-        // Unlock audio on first user gesture (required for mobile browsers)
-        let audioUnlocked = false;
-        function unlockAudio() {
-            if (audioUnlocked) return;
-            const birthdaySong = document.getElementById('birthday-song');
-            if (birthdaySong) {
-                const previousMuted = birthdaySong.muted;
-                const previousVolume = birthdaySong.volume;
-                birthdaySong.muted = true;
-                return birthdaySong.play().then(() => {
-                    birthdaySong.pause();
-                    birthdaySong.currentTime = 0;
-                    birthdaySong.muted = previousMuted;
-                    birthdaySong.volume = previousVolume;
-                    audioUnlocked = true;
-                }).catch(() => {
-                    birthdaySong.muted = previousMuted;
-                    birthdaySong.volume = previousVolume;
-                    audioUnlocked = false;
-                });
+        // Pre-decoded birthday song buffer — loaded once, played via AudioContext (mobile-safe)
+        let birthdaySongBuffer = null;
+        let birthdaySongSource = null;
+
+        async function preloadBirthdaySong() {
+            try {
+                const response = await fetch('happy-birthday-266285.mp3');
+                const arrayBuffer = await response.arrayBuffer();
+                // Use the existing candleSystem AudioContext if available, else create one
+                const ctx = (window.candleSystem && window.candleSystem.audioContext)
+                    || new (window.AudioContext || window.webkitAudioContext)();
+                birthdaySongBuffer = await ctx.decodeAudioData(arrayBuffer);
+            } catch (e) {
+                console.log('Birthday song preload failed:', e);
             }
         }
-        document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
-        document.addEventListener('click', unlockAudio, { once: true });
+        preloadBirthdaySong();
 
         function playBirthdaySong() {
-            const birthdaySong = document.getElementById('birthday-song');
-            if (birthdaySong) {
-                birthdaySong.volume = 0.5;
-                birthdaySong.currentTime = 0;
-                const playPromise = birthdaySong.play();
-                if (playPromise !== undefined) {
-                    playPromise.catch(() => {
-                        // Mobile blocked autoplay — try resuming via user-gesture unlock
-                        unlockAudio();
-                        birthdaySong.currentTime = 0;
-                        birthdaySong.play().catch(err => console.log('Birthday song blocked on mobile:', err));
-                    });
+            // Get the already-unlocked AudioContext (mic permission unlocks it on mobile)
+            const ctx = (window.candleSystem && window.candleSystem.audioContext)
+                || new (window.AudioContext || window.webkitAudioContext)();
+
+            if (birthdaySongBuffer) {
+                // Stop any currently playing instance
+                if (birthdaySongSource) {
+                    try { birthdaySongSource.stop(); } catch (e) {}
+                }
+                birthdaySongSource = ctx.createBufferSource();
+                birthdaySongSource.buffer = birthdaySongBuffer;
+                const gainNode = ctx.createGain();
+                gainNode.gain.value = 0.5;
+                birthdaySongSource.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                if (ctx.state === 'suspended') ctx.resume();
+                birthdaySongSource.start(0);
+            } else {
+                // Fallback: try HTML audio element
+                const el = document.getElementById('birthday-song');
+                if (el) {
+                    el.volume = 0.5;
+                    el.currentTime = 0;
+                    el.play().catch(err => console.log('Birthday song blocked:', err));
                 }
             }
         }
