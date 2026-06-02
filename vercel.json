@@ -8,6 +8,10 @@
     {
       "src": "*.mp3",
       "use": "@vercel/static"
+    },
+    {
+      "src": "assets/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
