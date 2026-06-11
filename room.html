@@ -289,7 +289,7 @@
             z-index: 6;
         }
         .video-participant.show-birthday-turn-overlay .birthday-turn-overlay {
-            display: none;
+            display: flex;
         }
 
         /* Hidden video element for camera feed */
@@ -968,7 +968,9 @@
         }
 
         .birthday-badge.visible {
-            display: none;
+            display: flex;
+            align-items: center;
+            gap: 4px;
         }
 
         @keyframes badge-bounce {
@@ -2681,7 +2683,7 @@
             camera.lookAt(0, isMobileView ? 4 : 2, 0);
 
             // Renderer
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -4712,14 +4714,17 @@
                 selfBrowserSurface: 'include',
                 audio: false,
             });
-            const track = stream.getVideoTracks()[0];
-            const bitmap = await new ImageCapture(track).grabFrame();
-            track.stop();
-            const out = document.createElement('canvas');
-            out.width = bitmap.width;
-            out.height = bitmap.height;
-            out.getContext('2d').drawImage(bitmap, 0, 0);
-            return out.toDataURL('image/jpeg', 0.92);
+            try {
+                const track = stream.getVideoTracks()[0];
+                const bitmap = await new ImageCapture(track).grabFrame();
+                const out = document.createElement('canvas');
+                out.width = bitmap.width;
+                out.height = bitmap.height;
+                out.getContext('2d').drawImage(bitmap, 0, 0);
+                return out.toDataURL('image/jpeg', 0.92);
+            } finally {
+                stream.getTracks().forEach(t => t.stop());
+            }
         }
 
         window.takeAndShowMemoryPhoto = async function() {
@@ -5091,7 +5096,8 @@
                         ? `<div class="participant-badges">${badgeParts.join('')}</div>`
                         : '';
 
-                div.innerHTML = `<div class="participant-inner"><div class="participant-name">${displayName}</div>${badgesHtml}</div>`;
+                div.innerHTML = `<div class="participant-inner"><div class="participant-name"></div>${badgesHtml}</div>`;
+                div.querySelector('.participant-name').textContent = displayName;
 
                 // Allow host to click users to set birthday person
                 if (roomData.host === mySocketId && user.socketId !== roomData.birthdayPerson) {
@@ -5159,7 +5165,8 @@
                 if (user.role === 'host') badgeParts.push(`<span title="Host">${iconHost}</span>`);
                 const badgesHtml = badgeParts.length > 0 ? `<div class="participant-badges">${badgeParts.join('')}</div>` : '';
 
-                div.innerHTML = `<div class="participant-inner"><div class="participant-name">${displayName}</div>${badgesHtml}</div>`;
+                div.innerHTML = `<div class="participant-inner"><div class="participant-name"></div>${badgesHtml}</div>`;
+                div.querySelector('.participant-name').textContent = displayName;
 
                 if (isHost && user.socketId !== roomData.birthdayPerson) {
                     div.classList.add('selectable');
