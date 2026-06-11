@@ -289,12 +289,215 @@
             z-index: 6;
         }
         .video-participant.show-birthday-turn-overlay .birthday-turn-overlay {
-            display: flex;
+            display: none;
         }
 
         /* Hidden video element for camera feed */
         #video {
             display: none;
+        }
+
+        /* Memory photo opt-in toast */
+        .memory-optin-toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(14px);
+            border-radius: 16px;
+            padding: 14px 18px;
+            box-shadow: 0 8px 32px rgba(74, 48, 112, 0.18);
+            border: 1px solid rgba(74, 48, 112, 0.1);
+            z-index: 500;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-family: 'Quicksand', sans-serif;
+            animation: panel-bounce-up 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            white-space: nowrap;
+        }
+        .memory-optin-icon { font-size: 1.4rem; flex-shrink: 0; }
+        .memory-optin-text { font-size: 0.88rem; font-weight: 600; color: #4a3070; }
+        .memory-optin-actions { display: flex; gap: 6px; flex-shrink: 0; }
+        .memory-optin-btn {
+            padding: 7px 14px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        .memory-optin-btn:hover { transform: translateY(-1px); }
+        .memory-optin-btn.yes { background: linear-gradient(135deg, #6bb8ff, #4a9fe8); color: #fff; }
+        .memory-optin-btn.no { background: rgba(74, 48, 112, 0.07); color: #4a3070; }
+
+        /* Screenshot pre-permission card */
+        .screenshot-prompt-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(74, 48, 112, 0.35);
+            backdrop-filter: blur(6px);
+            z-index: 9990;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: screenshot-fade-in 0.25s ease forwards;
+        }
+        @keyframes screenshot-fade-in {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .screenshot-prompt-card {
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: 24px;
+            padding: 28px 28px 22px;
+            max-width: 340px;
+            width: 90vw;
+            box-shadow: 0 24px 60px rgba(74, 48, 112, 0.22);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            animation: panel-bounce-up 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+            font-family: 'Quicksand', sans-serif;
+        }
+        .screenshot-prompt-icon {
+            font-size: 2.8rem;
+            line-height: 1;
+        }
+        .screenshot-prompt-title {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #4a3070;
+            text-align: center;
+        }
+        .screenshot-prompt-sub {
+            font-size: 0.83rem;
+            color: #888;
+            text-align: center;
+            line-height: 1.5;
+            margin-bottom: 4px;
+        }
+        .screenshot-prompt-note {
+            font-size: 0.75rem;
+            color: #b0a0c8;
+            text-align: center;
+            line-height: 1.4;
+        }
+        .screenshot-prompt-actions {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+            margin-top: 6px;
+        }
+        .screenshot-prompt-btn {
+            flex: 1;
+            padding: 12px 0;
+            border: none;
+            border-radius: 14px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .screenshot-prompt-btn:hover { transform: translateY(-2px); }
+        .screenshot-prompt-btn.allow {
+            background: linear-gradient(135deg, #c084fc, #818cf8);
+            color: #fff;
+            box-shadow: 0 4px 16px rgba(129, 140, 248, 0.4);
+        }
+        .screenshot-prompt-btn.cancel {
+            background: rgba(74, 48, 112, 0.07);
+            color: #4a3070;
+        }
+
+        /* Camera flash */
+        .camera-flash {
+            position: fixed;
+            inset: 0;
+            background: white;
+            z-index: 99999;
+            pointer-events: none;
+            animation: camera-flash-fade 0.55s ease-out forwards;
+        }
+        @keyframes camera-flash-fade {
+            0% { opacity: 1; }
+            60% { opacity: 0.4; }
+            100% { opacity: 0; }
+        }
+
+        /* Memory photo modal */
+        .memory-photo-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(10px);
+            z-index: 9998;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: panel-bounce-up 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        .memory-photo-inner {
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 20px;
+            padding: 20px;
+            max-width: min(500px, 92vw);
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+        .memory-photo-header {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #4a3070;
+            text-align: center;
+        }
+        .memory-photo-sub {
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.82rem;
+            color: #888;
+            text-align: center;
+            margin-top: -8px;
+        }
+        .memory-photo-img {
+            width: 100%;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+        .memory-photo-actions {
+            display: flex;
+            gap: 10px;
+            width: 100%;
+        }
+        .memory-photo-btn {
+            flex: 1;
+            padding: 11px 0;
+            border: none;
+            border-radius: 12px;
+            font-family: 'Quicksand', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .memory-photo-btn:hover { transform: translateY(-1px); }
+        .memory-photo-btn.download {
+            background: linear-gradient(135deg, #6bb8ff, #4a9fe8);
+            color: white;
+            box-shadow: 0 4px 14px rgba(74, 159, 232, 0.4);
+        }
+        .memory-photo-btn.close {
+            background: rgba(74, 48, 112, 0.07);
+            color: #4a3070;
         }
 
         /* Smoke effect */
@@ -714,14 +917,13 @@
             z-index: 15;
         }
         .video-participant.birthday-person .vid-inner {
-            border: 5px solid #e8590c;
-            box-shadow: 0 0 0 4px #ffd700, 0 8px 32px rgba(232, 89, 12, 0.5);
-            animation: bubble-glow 2s ease-in-out infinite;
+            box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.6), 0 0 14px rgba(255, 180, 0, 0.25);
+            animation: birthday-soft-glow 3s ease-in-out infinite;
         }
 
-        @keyframes bubble-glow {
-            0%, 100% { box-shadow: 0 0 0 4px #ffd700, 0 6px 24px rgba(232, 89, 12, 0.35); }
-            50% { box-shadow: 0 0 0 6px #ff8c00, 0 10px 36px rgba(232, 89, 12, 0.55); }
+        @keyframes birthday-soft-glow {
+            0%, 100% { box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.55), 0 0 12px rgba(255, 180, 0, 0.2); }
+            50%       { box-shadow: 0 0 0 2px rgba(255, 215, 0, 0.85), 0 0 20px rgba(255, 180, 0, 0.38); }
         }
 
         .video-participant video {
@@ -766,9 +968,7 @@
         }
 
         .birthday-badge.visible {
-            display: flex;
-            align-items: center;
-            gap: 4px;
+            display: none;
         }
 
         @keyframes badge-bounce {
@@ -851,6 +1051,14 @@
         }
         .control-btn.mic-btn.muted .ctrl-icon-off {
             display: block;
+        }
+        #screenshot-btn {
+            background: linear-gradient(145deg, #f472b6 0%, #a855f7 100%);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 2px 12px rgba(168, 85, 247, 0.4);
+        }
+        #screenshot-btn:hover {
+            box-shadow: 0 4px 20px rgba(168, 85, 247, 0.6);
         }
         .control-btn.camera-btn {
             background: linear-gradient(145deg, #6bb8ff 0%, #4a9fe8 100%);
@@ -942,6 +1150,79 @@
             z-index: 9999;
             pointer-events: none;
             animation: celebration-confetti-fall 2.5s ease-in forwards;
+        }
+
+        /* ── Mobile Participants Drawer ── */
+        .mobile-participants-drawer {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 1500;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+        .mobile-participants-drawer.open {
+            display: flex;
+        }
+        .mobile-drawer-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            animation: drawer-backdrop-in 0.2s ease forwards;
+        }
+        @keyframes drawer-backdrop-in {
+            from { opacity: 0; }
+            to   { opacity: 1; }
+        }
+        .mobile-drawer-sheet {
+            position: relative;
+            background: #fff;
+            border-radius: 20px 20px 0 0;
+            padding: 8px 16px 24px;
+            max-height: 65vh;
+            overflow-y: auto;
+            animation: drawer-sheet-in 0.28s cubic-bezier(0.34, 1.1, 0.64, 1) forwards;
+            padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+        }
+        @keyframes drawer-sheet-in {
+            from { transform: translateY(100%); }
+            to   { transform: translateY(0); }
+        }
+        .mobile-drawer-handle {
+            width: 36px;
+            height: 4px;
+            background: #d1d5db;
+            border-radius: 2px;
+            margin: 10px auto 14px;
+        }
+        .mobile-drawer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .mobile-drawer-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1a1a2e;
+        }
+        .mobile-drawer-close {
+            background: rgba(0,0,0,0.06);
+            border: none;
+            border-radius: 50%;
+            width: 28px;
+            height: 28px;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+        }
+        .mobile-drawer-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
         }
 
         /* Mobile Responsive Styles */
@@ -1149,6 +1430,11 @@
             .participant-list {
                 display: none !important;
             }
+            /* Pill is tappable on mobile */
+            #participants-pill {
+                cursor: pointer;
+                -webkit-tap-highlight-color: transparent;
+            }
 
             /* Host controls under avatar row */
             .host-controls {
@@ -1253,8 +1539,8 @@
 
             /* ── VIDEO BUBBLES: compact for mobile ── */
             .video-participant {
-                width: 62px;
-                height: 62px;
+                width: 88px;
+                height: 88px;
             }
             .video-participant.birthday-person {
                 /* size unchanged — visual distinction via glow/border only */
@@ -2176,7 +2462,7 @@
     </div>
 
     <!-- Participants List -->
-    <div class="participants">
+    <div class="participants" id="participants-pill">
         <div class="participants-header">
             <svg class="participants-header-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                 <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
@@ -2205,6 +2491,19 @@
         </div>
     </div>
 
+    <!-- Mobile Participants Drawer -->
+    <div id="mobile-participants-drawer" class="mobile-participants-drawer" role="dialog" aria-modal="true" aria-label="Participants">
+        <div class="mobile-drawer-backdrop" id="mobile-drawer-backdrop"></div>
+        <div class="mobile-drawer-sheet">
+            <div class="mobile-drawer-handle"></div>
+            <div class="mobile-drawer-header">
+                <span class="mobile-drawer-title">Participants</span>
+                <button class="mobile-drawer-close" id="mobile-drawer-close" aria-label="Close">✕</button>
+            </div>
+            <div class="mobile-drawer-list" id="mobile-drawer-list"></div>
+        </div>
+    </div>
+
     <div id="canvas-container"></div>
 
     <div class="ui-overlay">
@@ -2224,6 +2523,19 @@
         
         <!-- Ready to Blow button - only visible to birthday person -->
         <button id="ready-btn" class="ready-button" style="display: none;">🎂 Ready to Blow!</button>
+    </div>
+
+    <!-- Memory Photo Modal - shown after candles blown out -->
+    <div id="memory-photo-modal" style="display:none;" class="memory-photo-modal">
+        <div class="memory-photo-inner">
+            <div class="memory-photo-header">📸 Your Birthday Memory!</div>
+            <div class="memory-photo-sub">Right before you blew them out</div>
+            <img id="memory-photo-img" class="memory-photo-img" src="" alt="Birthday memory photo">
+            <div class="memory-photo-actions">
+                <button class="memory-photo-btn download" onclick="downloadMemoryPhoto()">Save Photo</button>
+                <button class="memory-photo-btn close" onclick="closeMemoryPhoto()">Close</button>
+            </div>
+        </div>
     </div>
 
     <!-- Countdown Overlay - shows on all screens during countdown -->
@@ -2269,6 +2581,12 @@
                 <path d="M14.25 8.75h-8.5A1.75 1.75 0 0 0 4 10.5v5c0 .97.78 1.75 1.75 1.75h8.5c.97 0 1.75-.78 1.75-1.75v-5c0-.97-.78-1.75-1.75-1.75Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="m20.5 9.25-3.25 2.17v3.16l3.25 2.17V9.25Z" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
                 <path d="m2 2 20 20" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"/>
+            </svg>
+        </button>
+        <button type="button" class="control-btn" id="screenshot-btn" title="Take a memory photo" onclick="takeAndShowMemoryPhoto()">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="width:22px;height:22px;">
+                <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3l-2 3H4m17-3-2 3h-3M3 9v10a2 2 0 0 0 2 2h14a2 2 0 0 1-2-2V9M3 9h18" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="12" cy="14" r="3" stroke="currentColor" stroke-width="1.75"/>
             </svg>
         </button>
     </div>
@@ -2363,7 +2681,7 @@
             camera.lookAt(0, isMobileView ? 4 : 2, 0);
 
             // Renderer
-            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -4384,6 +4702,70 @@
             console.log('✅ initMultiplayer complete - socket ready');
         }
         
+        // ── Memory Photo ──────────────────────────────────────────────────────────────
+        let birthdayMemoryPhoto = null;
+
+        async function takeMemoryPhoto() {
+            const stream = await navigator.mediaDevices.getDisplayMedia({
+                video: { displaySurface: 'browser' },
+                preferCurrentTab: true,
+                selfBrowserSurface: 'include',
+                audio: false,
+            });
+            const track = stream.getVideoTracks()[0];
+            const bitmap = await new ImageCapture(track).grabFrame();
+            track.stop();
+            const out = document.createElement('canvas');
+            out.width = bitmap.width;
+            out.height = bitmap.height;
+            out.getContext('2d').drawImage(bitmap, 0, 0);
+            return out.toDataURL('image/jpeg', 0.92);
+        }
+
+        window.takeAndShowMemoryPhoto = async function() {
+            try {
+                const dataUrl = await takeMemoryPhoto();
+                if (!dataUrl) return;
+                triggerCameraFlash();
+                birthdayMemoryPhoto = dataUrl;
+                showMemoryPhotoModal();
+            } catch(e) {
+                console.warn('Screenshot cancelled', e);
+            }
+        };
+
+        function triggerCameraFlash() {
+            const flash = document.createElement('div');
+            flash.className = 'camera-flash';
+            document.body.appendChild(flash);
+            setTimeout(() => flash.remove(), 600);
+        }
+
+        function showMemoryPhotoModal() {
+            if (!birthdayMemoryPhoto) return;
+            const modal = document.getElementById('memory-photo-modal');
+            const img = document.getElementById('memory-photo-img');
+            if (!modal || !img) return;
+            img.src = birthdayMemoryPhoto;
+            modal.style.display = 'flex';
+        }
+
+        window.downloadMemoryPhoto = function() {
+            if (!birthdayMemoryPhoto) return;
+            const bp = window.roomData?.users?.find(u => u.socketId === window.roomData?.birthdayPerson);
+            const name = bp ? bp.name.replace(/[^a-z0-9]/gi, '-').toLowerCase() : 'birthday';
+            const a = document.createElement('a');
+            a.href = birthdayMemoryPhoto;
+            a.download = name + '-birthday-memory.jpg';
+            a.click();
+        };
+
+        window.closeMemoryPhoto = function() {
+            const modal = document.getElementById('memory-photo-modal');
+            if (modal) modal.style.display = 'none';
+        };
+        // ─────────────────────────────────────────────────────────────────────────────
+
         // Set up Ready button click handler (outside initMultiplayer so it always works)
         document.addEventListener('DOMContentLoaded', () => {
             const readyBtn = document.getElementById('ready-btn');
@@ -4395,6 +4777,7 @@
                         window.candleSystem.audioContext.resume().catch(() => {});
                     }
                     console.log('🎂 Ready button clicked!');
+                    // Memory photo is taken manually via the camera button in controls
                     readyBtn.disabled = true;
                     readyBtn.textContent = '⏳ Starting...';
                     if (!emitReadyToBlow()) {
@@ -4743,6 +5126,70 @@
 
             syncPartyUX();
         }
+
+        // ── Mobile Participants Drawer ──
+        function isMobileScreen() {
+            return Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth) <= 480;
+        }
+
+        function openMobileParticipantsDrawer() {
+            if (!roomData) return;
+            const drawer = document.getElementById('mobile-participants-drawer');
+            const listEl = document.getElementById('mobile-drawer-list');
+            if (!drawer || !listEl) return;
+
+            // Populate list
+            listEl.innerHTML = '';
+            const iconHost = '<svg class="participant-badge-icon participant-badge-icon--host" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M12 4l2.2 3.5h-4.4L12 4z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M5 18h14l-1.5-5h-11L5 18z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 13V9M12 11V7M16 13V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+            const iconBirthday = '<svg class="participant-badge-icon participant-badge-icon--birthday" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M8 15h8v3a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 15c0-3 1.5-5 4-5s4 2 4 5M12 7v3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M10.5 5h3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+            const isHost = roomData.host === mySocketId;
+
+            roomData.users.forEach(user => {
+                const div = document.createElement('div');
+                div.className = 'participant';
+                if (user.socketId === mySocketId) div.classList.add('me');
+                if (user.role === 'host') div.classList.add('host');
+                if (user.socketId === roomData.birthdayPerson) div.classList.add('birthday-person');
+
+                let displayName = user.name;
+                if (user.socketId === mySocketId) displayName += ' (You)';
+
+                const badgeParts = [];
+                if (user.socketId === roomData.birthdayPerson) badgeParts.push(`<span title="Birthday">${iconBirthday}</span>`);
+                if (user.role === 'host') badgeParts.push(`<span title="Host">${iconHost}</span>`);
+                const badgesHtml = badgeParts.length > 0 ? `<div class="participant-badges">${badgeParts.join('')}</div>` : '';
+
+                div.innerHTML = `<div class="participant-inner"><div class="participant-name">${displayName}</div>${badgesHtml}</div>`;
+
+                if (isHost && user.socketId !== roomData.birthdayPerson) {
+                    div.classList.add('selectable');
+                    div.onclick = () => {
+                        closeMobileParticipantsDrawer();
+                        confirmAndSetBirthdayPerson(user.socketId);
+                    };
+                }
+
+                listEl.appendChild(div);
+            });
+
+            drawer.classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeMobileParticipantsDrawer() {
+            const drawer = document.getElementById('mobile-participants-drawer');
+            if (drawer) drawer.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        // Drawer close button & backdrop
+        document.getElementById('mobile-drawer-close').addEventListener('click', closeMobileParticipantsDrawer);
+        document.getElementById('mobile-drawer-backdrop').addEventListener('click', closeMobileParticipantsDrawer);
+
+        // Participants pill tap on mobile opens the drawer
+        document.getElementById('participants-pill').addEventListener('click', () => {
+            if (isMobileScreen()) openMobileParticipantsDrawer();
+        });
 
         function updateInstructions() {
             if (!roomData) return;
@@ -5167,15 +5614,7 @@
                 // Remove existing element by identity
                 this.removeParticipantElement(identity);
 
-                // Also remove any stale bubble with the same display name (handles mobile→desktop rejoin
-                // where the old LiveKit identity hasn't timed out yet)
                 const cleanName = name.replace(' (You)', '');
-                this.videoContainer.querySelectorAll('.video-participant').forEach(el => {
-                    if (el.dataset.name === cleanName && el.id !== `video-${identity}`) {
-                        console.log(`🧹 Removing stale duplicate bubble for "${cleanName}"`);
-                        el.remove();
-                    }
-                });
 
                 const participantDiv = document.createElement('div');
                 participantDiv.className = 'video-participant';
@@ -5325,23 +5764,23 @@
                 // ── Fixed viewport-based layout. Cake always renders bottom-center. ──
                 const cx = svw * 0.50;
                 // cy lower means the arc sits closer to the cake; ryTop controls arc height
-                const cy = isMobile ? vh * 0.38 : vh * 0.55;
+                const cy = isMobile ? vh * 0.50 : vh * 0.55;
 
-                // Elliptical reverse-U — tuned to match reference arc shape
-                const ryTop  = isMobile ? vh * 0.18 : vh * 0.58;
-                const ryBot  = isMobile ? vh * 0.08 : vh * 0.32;
+                // Elliptical arc — ryBot extends deep below the cake into the empty lower zones
+                const ryTop  = isMobile ? vh * 0.35 : vh * 0.58;
+                const ryBot  = isMobile ? vh * 0.40 : vh * 0.32;
 
-                // Smaller bubbles = more visible spacing between them
-                const baseSize = isMobile ? 64 : 120;
-                const minSize  = isMobile ? 50 : 78;
-                const bubbleDiam = Math.max(minSize, baseSize - Math.max(0, totalCount - 5) * 4);
+                // Larger bubbles — extra room comes from using the below-cake space
+                const baseSize = isMobile ? 120 : 120;
+                const minSize  = isMobile ? 80 : 78;
+                const bubbleDiam = Math.max(minSize, baseSize - Math.max(0, totalCount - 3) * 8);
 
-                // 80° arc: wide enough for spacing, cos80°=0.17 keeps outer above cake
-                const halfSpan = isMobile ? 80 : 135;
-                const crownGap = isMobile ? 14 : 35;
+                // 130° arc: upper half uses top-arc positions, lower half fills bottom-left/right
+                const halfSpan = isMobile ? 130 : 135;
+                const crownGap = isMobile ? 60 : 35;
 
-                // rx computed so outer bubbles land exactly edgeMargin px from screen edge
-                const edgeMargin = isMobile ? 38 : 20;
+                // Smaller edgeMargin → larger rx → bubbles spread further apart
+                const edgeMargin = isMobile ? 18 : 20;
                 const rx = isMobile
                     ? (svw / 2 - bubbleDiam / 2 - edgeMargin) / Math.sin(halfSpan * Math.PI / 180)
                     : vw * 0.40;
@@ -5352,27 +5791,30 @@
                     const cosA = Math.cos(rad);
                     // Use ryTop when above arc-center (cosA > 0), ryBot when below.
                     const ry = cosA > 0 ? ryTop : ryBot;
-                    let px = cx + rx   * sinA;
-                    let py = cy - ry   * cosA;
-                    const half = bubbleDiam / 2 + (isMobile ? 38 : 6);
-                    px = Math.max(half, Math.min(svw - half, px));
-                    py = Math.max(half, Math.min(vh - half - 30, py));
-                    bubble.style.left      = `${px}px`;
-                    bubble.style.top       = `${py}px`;
+                    let cx_ = cx + rx * sinA;
+                    let cy_ = cy - ry * cosA;
+                    // Clamp centre, then convert to top-left.
+                    // This avoids relying on translate(-50%,-50%) which the pop-in
+                    // animation's forwards fill overrides, pushing bubbles off-screen.
+                    const pad = isMobile ? 12 : 6;
+                    cx_ = Math.max(bubbleDiam / 2 + pad, Math.min(svw - bubbleDiam / 2 - pad, cx_));
+                    cy_ = Math.max(bubbleDiam / 2 + pad, Math.min(vh  - bubbleDiam / 2 - pad - 30, cy_));
+                    bubble.style.left      = `${cx_ - bubbleDiam / 2}px`;
+                    bubble.style.top       = `${cy_ - bubbleDiam / 2}px`;
                     bubble.style.width     = `${bubbleDiam}px`;
                     bubble.style.height    = `${bubbleDiam}px`;
-                    bubble.style.transform = 'translate(-50%, -50%)';
+                    bubble.style.transform = 'none';
                     bubble.style.animationDelay = `${delay * 0.1}s`;
                 };
 
                 if (hasBirthday) {
                     // Pin birthday bubble above the cake arc — moves with the arc center on mobile
                     const bdSize = bubbleDiam;
-                    birthdayBubble.style.left      = `${cx}px`;
-                    birthdayBubble.style.top       = `${isMobile ? Math.round(vh * 0.14) : 8}px`;
+                    birthdayBubble.style.left      = `${cx - bdSize / 2}px`;
+                    birthdayBubble.style.top       = `${isMobile ? Math.round(vh * 0.06) : 8}px`;
                     birthdayBubble.style.width     = `${bdSize}px`;
                     birthdayBubble.style.height    = `${bdSize}px`;
-                    birthdayBubble.style.transform = 'translate(-50%, 0)';
+                    birthdayBubble.style.transform = 'none';
                     birthdayBubble.style.animationDelay = '0s';
                     const count = otherBubbles.length;
                     if (count > 0) {
@@ -5392,11 +5834,11 @@
                     allBubbles.forEach((bubble, i) => {
                         if (totalCount === 1) {
                             // Single person, no birthday set — pin above the candles
-                            bubble.style.left      = `${cx}px`;
-                            bubble.style.top       = `${isMobile ? Math.round(vh * 0.14) : 8}px`;
+                            bubble.style.left      = `${cx - bubbleDiam / 2}px`;
+                            bubble.style.top       = `${isMobile ? Math.round(vh * 0.06) : 8}px`;
                             bubble.style.width     = `${bubbleDiam}px`;
                             bubble.style.height    = `${bubbleDiam}px`;
-                            bubble.style.transform = 'translate(-50%, 0)';
+                            bubble.style.transform = 'none';
                             bubble.style.animationDelay = '0s';
                             return;
                         }
@@ -6061,7 +6503,7 @@
                 });
             } catch(e) {}
 
-            // Fade out celebration after 5 seconds
+            // Fade out celebration after 5 seconds, then show memory photo
             setTimeout(() => {
                 msgEl.style.transition = 'opacity 1s';
                 msgEl.style.opacity = '0';
@@ -6069,6 +6511,10 @@
                     overlay.style.display = 'none';
                     msgEl.style.opacity = '';
                     msgEl.style.transition = '';
+                    // Show memory photo if one was captured
+                    if (birthdayMemoryPhoto) {
+                        showMemoryPhotoModal();
+                    }
                 }, 1000);
             }, 5000);
         }
