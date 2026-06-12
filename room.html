@@ -4776,8 +4776,28 @@
             const readyBtn = document.getElementById('ready-btn');
             if (readyBtn) {
                 readyBtn.addEventListener('click', function() {
-                    // Resume AudioContext on user gesture — required by Safari & strict autoplay policy
-                    if (window.candleSystem && window.candleSystem.audioContext &&
+                    // Safari fix: AudioContext created outside a user gesture may be permanently
+                    // blocked or produce silent data (cloned-track bug). Always reinit from a fresh
+                    // clone here — inside the user gesture — so Safari's autoplay policy is satisfied.
+                    if (window.candleSystem && window._blowLiveKitTrackRef) {
+                        try {
+                            const cs = window.candleSystem;
+                            if (cs.audioContext && cs.audioContext.state !== 'closed') {
+                                cs.audioContext.close().catch(() => {});
+                                cs.audioContext = null;
+                                cs.analyser = null;
+                                cs.microphone = null;
+                            }
+                            const freshClone = window._blowLiveKitTrackRef.mediaStreamTrack.clone();
+                            cs.initializeAudioFromClonedTrack(freshClone);
+                            console.log('🔄 Audio re-initialized on user gesture (Safari fix)');
+                        } catch (e) {
+                            console.warn('Audio reinit failed, falling back to resume:', e);
+                            if (window.candleSystem.audioContext?.state === 'suspended') {
+                                window.candleSystem.audioContext.resume().catch(() => {});
+                            }
+                        }
+                    } else if (window.candleSystem && window.candleSystem.audioContext &&
                         window.candleSystem.audioContext.state === 'suspended') {
                         window.candleSystem.audioContext.resume().catch(() => {});
                     }
@@ -5588,6 +5608,9 @@
             // Clone the track for blow detection - does NOT affect the original broadcast track
             initBlowDetectionWithClonedTrack(audioTrack) {
                 try {
+                    // Save original track ref so we can re-clone inside a user gesture (Safari fix)
+                    window._blowLiveKitTrackRef = audioTrack;
+
                     const clonedMediaStreamTrack = audioTrack.mediaStreamTrack.clone();
                     console.log('🔄 Cloned audio track for blow detection (original still broadcasting)');
 
