@@ -3706,6 +3706,15 @@
                 try {
                     console.log('🎤 Initializing blow detection with cloned MediaStreamTrack');
 
+                    // Best-effort: try to disable AGC/noise suppression on the analysis clone.
+                    // Hardware processing is applied upstream so this won't always work,
+                    // but on some iOS versions applyConstraints does reduce software-level AGC.
+                    clonedMediaStreamTrack.applyConstraints({
+                        noiseSuppression: false,
+                        autoGainControl: false,
+                        echoCancellation: false
+                    }).catch(() => {});
+
                     // Create AudioContext and connect to the CLONED track
                     this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
                     // AudioContext starts suspended in many browsers — must resume explicitly
@@ -3855,30 +3864,30 @@
                     : 0;
                 
                 // Detect sudden spike (quick blow)
-                // iPhone AGC compresses blowing so RMS stays low — use 0.05 not 0.1
                 const volumeSpike = rms - baseline;
-                const isQuickBlow = volumeSpike > this.QUICK_BLOW_SPIKE && rms > 0.05;
+                // Minimal RMS gate — just "not complete silence"; AGC kills blow amplitude on iPhone
+                const isQuickBlow = volumeSpike > this.QUICK_BLOW_SPIKE && rms > 0.008;
 
                 // Also check for sustained loud low-frequency sound
-                const hasStrongLowFreq = veryLowEnergy > 40 && rms > 0.05;
+                const hasStrongLowFreq = veryLowEnergy > 30 && rms > 0.008;
 
                 // ============================================
-                // BLOW DETECTION LOGIC (TUNED FOR QUICK BLOWS)
+                // BLOW DETECTION LOGIC
                 // ============================================
-                // Method 1: Quick blow - sudden volume spike with low frequency
-                // Method 2: Sustained blow - traditional detection
+                // ZCR and spectral flatness survive iPhone AGC — amplitude features do NOT.
+                // So the strategy is: use shape-based features (ZCR, flatness) as the primary
+                // discriminators, and use RMS only as a near-silence gate.
 
-                const hasVolume = rms > 0.03;                   // Lowered — iPhone AGC suppresses blowing
-                const isNoisy = spectralFlatness > 0.25;        // Slightly relaxed for iPhone mic processing
-                const hasLowZCR = zcr < 0.18;                   // Slightly relaxed
-                const hasLowFreqPower = veryLowEnergy > 18;     // Lowered — iPhone rolls off low freq
-                const notTooMuchMid = veryLowEnergy > midEnergy * 0.35;
+                const hasVolume = rms > 0.006;                  // Near-silence gate only — AGC destroys amplitude
+                const isNoisy = spectralFlatness > 0.22;        // Blow = noise-like spectrum (survives AGC)
+                const hasLowZCR = zcr < 0.20;                   // Blow = smooth signal; speech/cough = high ZCR (survives AGC)
+                const hasLowFreqPower = veryLowEnergy > 10;     // Very relaxed — iPhone AGC + rolloff kills low freq
+                const notTooMuchMid = veryLowEnergy > midEnergy * 0.25;
 
-                // Traditional sustained blow detection
+                // Sustained blow: shape-based features do the heavy lifting
                 const isSustainedBlow = hasVolume && isNoisy && hasLowZCR && hasLowFreqPower && notTooMuchMid;
 
-                // Quick blow detection — requires low ZCR to reject cough/talk (which have high ZCR)
-                // This is the key fix: coughs and speech are high-ZCR, blowing is low-ZCR
+                // Quick blow: ZCR guard rejects cough/talk (high ZCR), keeps blowing (low ZCR)
                 const isQuickBlowDetected = isQuickBlow && hasLowZCR && (hasLowFreqPower || hasStrongLowFreq);
 
                 // Combined: either quick blow OR sustained blow
@@ -4022,7 +4031,7 @@
                 // Audio confirmation
                 const hasAudioConfirmation = this.audioConfidence > 2;
 
-                // Option 1: Strong visual detection alone — lowered so iPhone (weak audio) can still trigger
+                // Option 1: Strong visual detection alone
                 const strongVisual = this.blowConfidence > this.CONFIDENCE_THRESHOLD;
 
                 // Option 2: Visual + Audio together (faster) - MAIN PATH
@@ -4031,7 +4040,12 @@
                 // Option 3: Strong audio alone (quick blows may not show pursed lips in time)
                 const strongAudio = this.audioConfidence > 6;
 
-                const shouldExtinguish = strongVisual || visualPlusAudio || strongAudio;
+                // Option 4: Face-led — sustained pursed lips + any non-silence sound.
+                // iPhone AGC kills blow amplitude so audioConfidence never builds, but the
+                // camera sees pursed lips clearly. This path lets face detection carry the trigger.
+                const faceWithAnySound = this.blowConfidence > 5 && rms > 0.006;
+
+                const shouldExtinguish = strongVisual || visualPlusAudio || strongAudio || faceWithAnySound;
 
                 if (shouldExtinguish) {
                     this.extinguish();
