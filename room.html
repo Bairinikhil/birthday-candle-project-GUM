@@ -3565,9 +3565,9 @@
 
                 // Configuration - TUNED FOR QUICK BLOWS
                 this.BLOW_THRESHOLD = 0.4;
-                this.CONFIDENCE_THRESHOLD = 8;      // Lowered from 15 - faster trigger
+                this.CONFIDENCE_THRESHOLD = 6;      // Lowered — iPhone AGC needs faster visual trigger
                 this.AUDIO_THRESHOLD = 0.03;        // Slightly higher to avoid noise
-                this.QUICK_BLOW_SPIKE = 0.15;       // Volume spike threshold for instant detection
+                this.QUICK_BLOW_SPIKE = 0.08;       // Lowered from 0.15 — iPhone AGC compresses blowing signal
                 this.VOLUME_HISTORY_SIZE = 5;       // Frames to track for baseline
 
                 // MediaPipe Face Mesh
@@ -3855,30 +3855,32 @@
                     : 0;
                 
                 // Detect sudden spike (quick blow)
+                // iPhone AGC compresses blowing so RMS stays low — use 0.05 not 0.1
                 const volumeSpike = rms - baseline;
-                const isQuickBlow = volumeSpike > this.QUICK_BLOW_SPIKE && rms > 0.1;
-                
+                const isQuickBlow = volumeSpike > this.QUICK_BLOW_SPIKE && rms > 0.05;
+
                 // Also check for sustained loud low-frequency sound
-                const hasStrongLowFreq = veryLowEnergy > 50 && rms > 0.08;
+                const hasStrongLowFreq = veryLowEnergy > 40 && rms > 0.05;
 
                 // ============================================
                 // BLOW DETECTION LOGIC (TUNED FOR QUICK BLOWS)
                 // ============================================
                 // Method 1: Quick blow - sudden volume spike with low frequency
                 // Method 2: Sustained blow - traditional detection
-                
-                const hasVolume = rms > 0.05;
-                const isNoisy = spectralFlatness > 0.30;        // Slightly relaxed
-                const hasLowZCR = zcr < 0.15;                   // Slightly relaxed
-                const hasLowFreqPower = veryLowEnergy > 25;     // Slightly relaxed
-                const notTooMuchMid = veryLowEnergy > midEnergy * 0.4; // Slightly relaxed
-                
+
+                const hasVolume = rms > 0.03;                   // Lowered — iPhone AGC suppresses blowing
+                const isNoisy = spectralFlatness > 0.25;        // Slightly relaxed for iPhone mic processing
+                const hasLowZCR = zcr < 0.18;                   // Slightly relaxed
+                const hasLowFreqPower = veryLowEnergy > 18;     // Lowered — iPhone rolls off low freq
+                const notTooMuchMid = veryLowEnergy > midEnergy * 0.35;
+
                 // Traditional sustained blow detection
                 const isSustainedBlow = hasVolume && isNoisy && hasLowZCR && hasLowFreqPower && notTooMuchMid;
-                
-                // Quick blow detection - more lenient, relies on spike + low freq
-                const isQuickBlowDetected = isQuickBlow && (hasLowFreqPower || hasStrongLowFreq);
-                
+
+                // Quick blow detection — requires low ZCR to reject cough/talk (which have high ZCR)
+                // This is the key fix: coughs and speech are high-ZCR, blowing is low-ZCR
+                const isQuickBlowDetected = isQuickBlow && hasLowZCR && (hasLowFreqPower || hasStrongLowFreq);
+
                 // Combined: either quick blow OR sustained blow
                 const isBlowing = isQuickBlowDetected || isSustainedBlow;
                 
@@ -4014,18 +4016,18 @@
                 // ============================================
                 // REGULAR DETECTION (for sustained blows)
                 // ============================================
-                // Visual detection (pursed lips) - lowered threshold
-                const hasVisualBlowGesture = this.blowConfidence > 3;
-                
-                // Audio confirmation - lowered threshold
+                // Visual detection (pursed lips)
+                const hasVisualBlowGesture = this.blowConfidence > 2;
+
+                // Audio confirmation
                 const hasAudioConfirmation = this.audioConfidence > 2;
-                
-                // Option 1: Strong visual detection alone
+
+                // Option 1: Strong visual detection alone — lowered so iPhone (weak audio) can still trigger
                 const strongVisual = this.blowConfidence > this.CONFIDENCE_THRESHOLD;
-                
+
                 // Option 2: Visual + Audio together (faster) - MAIN PATH
                 const visualPlusAudio = hasVisualBlowGesture && hasAudioConfirmation;
-                
+
                 // Option 3: Strong audio alone (quick blows may not show pursed lips in time)
                 const strongAudio = this.audioConfidence > 6;
 
