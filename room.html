@@ -269,6 +269,37 @@
             transition: width 0.08s linear;
         }
 
+        /* Tap to help blow fallback button */
+        .tap-blow-btn {
+            display: none;
+            margin-top: 10px;
+            padding: 12px 28px;
+            font-size: clamp(0.9rem, 3vw, 1.1rem);
+            font-weight: 700;
+            background: linear-gradient(135deg, #ff6b35 0%, #f7c59f 100%);
+            color: #1a0a00;
+            border: none;
+            border-radius: 32px;
+            cursor: pointer;
+            box-shadow: 0 4px 18px rgba(255, 107, 53, 0.55);
+            animation: tap-blow-pulse 1.4s ease-in-out infinite;
+            pointer-events: all;
+            transition: transform 0.15s, box-shadow 0.15s;
+            white-space: nowrap;
+        }
+        .tap-blow-btn:active {
+            transform: scale(0.95);
+        }
+        .tap-blow-btn.tapped {
+            animation: none;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        @keyframes tap-blow-pulse {
+            0%, 100% { box-shadow: 0 4px 18px rgba(255, 107, 53, 0.55); }
+            50% { box-shadow: 0 6px 28px rgba(255, 107, 53, 0.85), 0 0 0 6px rgba(255, 107, 53, 0.18); }
+        }
+
         .birthday-turn-overlay {
             position: absolute;
             inset: 0;
@@ -934,6 +965,47 @@
             border-radius: 50%;
         }
 
+        /* Network quality indicator — small dot on the bottom-right of each bubble */
+        .video-participant::after {
+            content: '';
+            position: absolute;
+            bottom: 4px;
+            right: 4px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            background: transparent;
+            pointer-events: none;
+            z-index: 5;
+            transition: background 0.4s ease;
+        }
+        .video-participant.net-poor::after   { background: #e53935; }
+        .video-participant.net-good::after   { background: #fb8c00; }
+        .video-participant.net-excellent::after { background: #43a047; }
+
+        /* Frozen / muted camera — dim the tile so it doesn't look like an app freeze */
+        .video-participant.track-muted .vid-inner {
+            opacity: 0.45;
+        }
+        .video-participant.track-muted .vid-inner::after {
+            content: '📷';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 1.6em;
+        }
+
+        /* Reconnecting spinner ring */
+        .video-participant.reconnecting .vid-inner {
+            animation: reconnect-pulse 1s ease-in-out infinite;
+        }
+        @keyframes reconnect-pulse {
+            0%, 100% { box-shadow: 0 0 0 3px rgba(255,165,0,0.4), 0 4px 16px rgba(0,0,0,0.15); }
+            50%       { box-shadow: 0 0 0 6px rgba(255,165,0,0.7), 0 4px 16px rgba(0,0,0,0.15); }
+        }
+
         .video-participant-name {
             position: absolute;
             bottom: -20px;
@@ -1467,6 +1539,10 @@
             }
             .blow-window-track {
                 max-width: 200px;
+            }
+            .tap-blow-btn {
+                padding: 10px 22px;
+                font-size: 0.85rem;
             }
 
             body.phase-banner-on .room-info,
@@ -2270,7 +2346,7 @@
             }
         }
     </script>
-    <script defer src="/_vercel/insights/script.js"></script>
+    <script>if(location.hostname!=='localhost'&&location.hostname!=='127.0.0.1'&&!localStorage.getItem('va_disabled')){var s=document.createElement('script');s.defer=true;s.src='/_vercel/insights/script.js';document.head.appendChild(s);}</script>
 </head>
 <body data-stage="story">
 
@@ -2525,6 +2601,7 @@
         
         <!-- Ready to Blow button - only visible to birthday person -->
         <button id="ready-btn" class="ready-button" style="display: none;">🎂 Ready to Blow!</button>
+        <button type="button" class="tap-blow-btn" id="tap-blow-btn" style="display: none;">💨 Tap to blow</button>
     </div>
 
     <!-- Memory Photo Modal - shown after candles blown out -->
@@ -4058,7 +4135,10 @@
                 // IMPORTANT: Call window.extinguishFlame so multiplayer override can intercept
                 // This will blow out ONE candle at a time
                 window.extinguishFlame();
-                
+
+                // Just hide the button on each blow — keep the running timer so it reappears after 3s
+                if (typeof hideTapBlowButton === 'function') hideTapBlowButton();
+
                 // Reset ALL detection state for next candle
                 this.blowConfidence = 0;
                 this.audioConfidence = 0;
@@ -4090,6 +4170,8 @@
                             if (this.isLit) {
                                 this.isBlowDetectionActive = true;
                                 console.log('✅ Blow detection re-enabled!');
+                                // Re-schedule tap button for next candle (3s from now)
+                                if (typeof scheduleTapBlowButton === 'function') scheduleTapBlowButton();
                             }
                         }, 800);
                     }
@@ -4539,6 +4621,7 @@
                                 if (window.candleSystem.isLit) {
                                     window.candleSystem.isBlowDetectionActive = true;
                                     console.log('✅ Blow detection re-enabled for next candle!');
+                                    scheduleTapBlowButton();
                                 }
                             }, 800);
                         }
@@ -4558,6 +4641,7 @@
                 window.roomData = data.roomData;
 
                 partyCountdownActive = false;
+                tapBlowEverUsed = false;
                 clearBlowWindowState();
 
                 // Reset for everyone
@@ -4694,6 +4778,7 @@
                 if (track) track.style.display = 'block';
                 if (fill) fill.style.width = '100%';
                 tickBlowWindowBar();
+                scheduleTapBlowButton();
                 syncPartyUX();
 
                 if (window.candleSystem) {
@@ -4899,6 +4984,7 @@
             const fill = document.getElementById('blow-window-fill');
             if (track) track.style.display = 'none';
             if (fill) fill.style.width = '100%';
+            cancelTapBlowButtonSchedule();
         }
 
         function tickBlowWindowBar() {
@@ -4929,6 +5015,65 @@
             }
             blowWindowRafId = requestAnimationFrame(tickBlowWindowBar);
         }
+
+        // ── Tap-to-blow fallback ─────────────────────────────────────────────────────
+        let tapBlowShowTimerId = null;
+        let tapBlowEverUsed = false; // once tapped, show immediately on re-enable
+
+        function showTapBlowButton() {
+            if (!roomData || roomData.birthdayPerson !== mySocketId) return;
+            if (!window.candleSystem || !window.candleSystem.isLit) return;
+            if (roomData.candleBlown) return;
+            const btn = document.getElementById('tap-blow-btn');
+            if (!btn) return;
+            btn.className = 'tap-blow-btn';
+            btn.textContent = '💨 Tap to blow';
+            btn.style.display = 'inline-block';
+        }
+
+        function hideTapBlowButton() {
+            const btn = document.getElementById('tap-blow-btn');
+            if (!btn) return;
+            btn.style.display = 'none';
+            btn.classList.remove('tapped');
+        }
+
+        // First appearance: 3s after countdown-end (give mic a chance).
+        // Subsequent appearances (after first tap): immediate.
+        function scheduleTapBlowButton() {
+            if (tapBlowShowTimerId) { clearTimeout(tapBlowShowTimerId); tapBlowShowTimerId = null; }
+            if (!roomData || roomData.birthdayPerson !== mySocketId) return;
+            const delay = tapBlowEverUsed ? 0 : 3000;
+            tapBlowShowTimerId = setTimeout(() => {
+                tapBlowShowTimerId = null;
+                showTapBlowButton();
+            }, delay);
+        }
+
+        function cancelTapBlowButtonSchedule() {
+            if (tapBlowShowTimerId) { clearTimeout(tapBlowShowTimerId); tapBlowShowTimerId = null; }
+            hideTapBlowButton();
+        }
+
+        function syncTapBlowButton() {
+            if (!roomData || roomData.birthdayPerson !== mySocketId || roomData.candleBlown) {
+                cancelTapBlowButtonSchedule();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const tapBtn = document.getElementById('tap-blow-btn');
+            if (!tapBtn) return;
+            tapBtn.addEventListener('click', () => {
+                if (!roomData || roomData.birthdayPerson !== mySocketId) return;
+                if (!window.candleSystem || !window.candleSystem.isLit) return;
+                tapBlowEverUsed = true;
+                window.candleSystem.isBlowDetectionActive = false;
+                hideTapBlowButton();
+                window.candleSystem.extinguish();
+            });
+        });
+        // ─────────────────────────────────────────────────────────────────────────────
 
         function updatePhaseBanner() {
             const banner = document.getElementById('party-phase-banner');
@@ -5087,6 +5232,7 @@
             updatePhaseBanner();
             updateHostStartButton();
             updateBirthdayTurnOverlays();
+            syncTapBlowButton();
         }
 
         window.syncPartyUX = syncPartyUX;
@@ -5492,6 +5638,29 @@
                     this.room = new LK.Room({
                         adaptiveStream: true,
                         dynacast: true,
+                        // VP9 SVC: one encoded stream with 3 spatial + 3 temporal layers.
+                        // The LiveKit SFU switches layers per-frame — no gap or freeze on quality change.
+                        // VP8 simulcast (our previous approach) can artifact briefly on layer switch;
+                        // VP9 SVC eliminates that. backupCodec ensures Safari (no VP9) still works.
+                        publishDefaults: {
+                            videoCodec: 'vp9',
+                            backupCodec: 'vp8',
+                            // L3T3 (no _KEY): 3 spatial + 3 temporal layers. Drop _KEY to reduce keyframe
+                            // pressure on mobile encoders — KEY forces keyframes on every spatial layer switch,
+                            // which stalls the encoder on low-end phones and causes visible freezes.
+                            scalabilityMode: 'L3T3',
+                            videoEncoding: {
+                                maxBitrate: 1_200_000,
+                                maxFramerate: 25,
+                            },
+                            // Drop resolution before dropping fps — resolution blur is less jarring than freeze
+                            degradationPreference: 'maintain-framerate',
+                            dtx: true, // silence = no audio packets = less congestion
+                        },
+                        // Keep camera track alive through reconnect (default true kills it → restart → freeze)
+                        stopLocalTrackOnUnpublish: false,
+                        reconnectPolicy: new LK.DefaultReconnectPolicy(),
+                        disconnectOnPageLeave: true,
                     });
 
                     // Set up event listeners
@@ -5501,17 +5670,32 @@
                         .on(LK.RoomEvent.LocalTrackPublished, this.handleLocalTrackPublished.bind(this))
                         .on(LK.RoomEvent.ParticipantConnected, this.handleParticipantConnected.bind(this))
                         .on(LK.RoomEvent.ParticipantDisconnected, this.handleParticipantDisconnected.bind(this))
-                        .on(LK.RoomEvent.Disconnected, this.handleDisconnected.bind(this));
+                        .on(LK.RoomEvent.Disconnected, this.handleDisconnected.bind(this))
+                        .on(LK.RoomEvent.ConnectionQualityChanged, this.handleConnectionQualityChanged.bind(this))
+                        .on(LK.RoomEvent.ConnectionStateChanged, this.handleConnectionStateChanged.bind(this))
+                        .on(LK.RoomEvent.TrackMuted, this.handleTrackMuted.bind(this))
+                        .on(LK.RoomEvent.TrackUnmuted, this.handleTrackUnmuted.bind(this));
 
                     // Connect to room
                     await this.room.connect(url, token);
                     console.log('✅ Connected to LiveKit room');
 
-                    // Publish local tracks — force front camera on mobile
+                    // Publish local tracks — force front camera.
+                    // Mobile gets 360p capture (less CPU/battery → no freeze under thermal pressure).
+                    // Desktop gets 540p. Both encode at ≤1.2 Mbps via publishDefaults above.
+                    const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
                     await this.room.localParticipant.enableCameraAndMicrophone({
                         videoCaptureDefaults: {
                             facingMode: 'user',
-                        }
+                            resolution: isMobile
+                                ? LK.VideoPresets.h360.resolution
+                                : LK.VideoPresets.h540.resolution,
+                        },
+                        audioCaptureDefaults: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true,
+                        },
                     });
                     console.log('✅ Camera and microphone enabled');
 
@@ -5561,7 +5745,10 @@
                 
                 // IMPORTANT: Attach audio tracks so we can hear other participants!
                 if (track.kind === 'audio') {
-                    // Attach the audio track - this creates an audio element and plays it
+                    // Remove stale element first — participant may have reconnected,
+                    // leaving an old element that causes echo/double-audio.
+                    const existing = document.getElementById(`audio-${participant.identity}`);
+                    if (existing) { existing.remove(); }
                     const audioElement = track.attach();
                     audioElement.id = `audio-${participant.identity}`;
                     document.body.appendChild(audioElement);
@@ -5661,6 +5848,48 @@
                 console.log('🔌 Disconnected from LiveKit room');
                 this.isConnected = false;
                 this.videoContainer.innerHTML = '';
+            }
+
+            handleConnectionQualityChanged(quality, participant) {
+                const identity = participant?.identity;
+                if (!identity) return;
+                const tile = document.getElementById(`video-${identity}`);
+                if (!tile) return;
+                // Remove existing quality classes
+                tile.classList.remove('net-poor', 'net-good', 'net-excellent');
+                const LK = window.LivekitClient;
+                if (quality === LK.ConnectionQuality.Poor || quality === LK.ConnectionQuality.Lost) {
+                    tile.classList.add('net-poor');
+                } else if (quality === LK.ConnectionQuality.Good) {
+                    tile.classList.add('net-good');
+                } else if (quality === LK.ConnectionQuality.Excellent) {
+                    tile.classList.add('net-excellent');
+                }
+            }
+
+            handleConnectionStateChanged(state) {
+                const LK = window.LivekitClient;
+                console.log('🔌 Connection state changed:', state);
+                const reconnecting = state === LK.ConnectionState.Reconnecting;
+                // Show/hide a reconnecting banner on the local video tile
+                const localTile = this.room?.localParticipant?.identity
+                    ? document.getElementById(`video-${this.room.localParticipant.identity}`)
+                    : null;
+                if (localTile) {
+                    localTile.classList.toggle('reconnecting', reconnecting);
+                }
+            }
+
+            handleTrackMuted(publication, participant) {
+                if (publication.kind !== 'video') return;
+                const tile = document.getElementById(`video-${participant.identity}`);
+                if (tile) tile.classList.add('track-muted');
+            }
+
+            handleTrackUnmuted(publication, participant) {
+                if (publication.kind !== 'video') return;
+                const tile = document.getElementById(`video-${participant.identity}`);
+                if (tile) tile.classList.remove('track-muted');
             }
 
             createParticipantElement(identity, name, videoElement, isLocal = false) {
@@ -5828,17 +6057,24 @@
                 const minSize  = isMobile ? 80 : 78;
                 const bubbleDiam = Math.max(minSize, baseSize - Math.max(0, totalCount - 3) * 8);
 
+                // When birthday person is selected on mobile, shrink guests so they spread evenly
+                const guestCount = otherBubbles.length;
+                const guestDiam = (hasBirthday && isMobile)
+                    ? Math.max(68, Math.min(92, 92 - Math.max(0, guestCount - 2) * 6))
+                    : bubbleDiam;
+
                 // 130° arc: upper half uses top-arc positions, lower half fills bottom-left/right
                 const halfSpan = isMobile ? 130 : 135;
                 const crownGap = isMobile ? 60 : 35;
 
                 // Smaller edgeMargin → larger rx → bubbles spread further apart
                 const edgeMargin = isMobile ? 18 : 20;
+                const rxBase = hasBirthday && isMobile ? guestDiam : bubbleDiam;
                 const rx = isMobile
-                    ? (svw / 2 - bubbleDiam / 2 - edgeMargin) / Math.sin(halfSpan * Math.PI / 180)
+                    ? (svw / 2 - rxBase / 2 - edgeMargin) / Math.sin(halfSpan * Math.PI / 180)
                     : vw * 0.40;
 
-                const place = (bubble, angleDeg, delay) => {
+                const place = (bubble, angleDeg, delay, size = bubbleDiam) => {
                     const rad = angleDeg * Math.PI / 180;
                     const sinA = Math.sin(rad);
                     const cosA = Math.cos(rad);
@@ -5850,12 +6086,12 @@
                     // This avoids relying on translate(-50%,-50%) which the pop-in
                     // animation's forwards fill overrides, pushing bubbles off-screen.
                     const pad = isMobile ? 12 : 6;
-                    cx_ = Math.max(bubbleDiam / 2 + pad, Math.min(svw - bubbleDiam / 2 - pad, cx_));
-                    cy_ = Math.max(bubbleDiam / 2 + pad, Math.min(vh  - bubbleDiam / 2 - pad - 30, cy_));
-                    bubble.style.left      = `${cx_ - bubbleDiam / 2}px`;
-                    bubble.style.top       = `${cy_ - bubbleDiam / 2}px`;
-                    bubble.style.width     = `${bubbleDiam}px`;
-                    bubble.style.height    = `${bubbleDiam}px`;
+                    cx_ = Math.max(size / 2 + pad, Math.min(svw - size / 2 - pad, cx_));
+                    cy_ = Math.max(size / 2 + pad, Math.min(vh  - size / 2 - pad - 30, cy_));
+                    bubble.style.left      = `${cx_ - size / 2}px`;
+                    bubble.style.top       = `${cy_ - size / 2}px`;
+                    bubble.style.width     = `${size}px`;
+                    bubble.style.height    = `${size}px`;
                     bubble.style.transform = 'none';
                     bubble.style.animationDelay = `${delay * 0.1}s`;
                 };
@@ -5880,7 +6116,7 @@
                             const t = count === 1 ? 0.5 : i / (count - 1);
                             const v = (t - 0.5) * 2 * armRange; // -armRange … +armRange
                             const angle = v >= 0 ? v + crownGap : v - crownGap;
-                            place(bubble, angle, i + 1);
+                            place(bubble, angle, i + 1, guestDiam);
                         });
                     }
                 } else {
