@@ -576,7 +576,8 @@
             border: 1px solid rgba(74, 48, 112, 0.1);
             box-shadow: 0 4px 18px rgba(74, 48, 112, 0.08);
             opacity: 0;
-            max-width: min(220px, 42vw);
+            max-width: min(300px, 55vw);
+            overflow: hidden;
             font-family: 'Quicksand', 'Segoe UI', sans-serif;
         }
         body[data-stage="room"] .room-info {
@@ -600,10 +601,12 @@
         .room-code {
             font-size: 1.15rem;
             font-weight: 700;
-            letter-spacing: 0.14em;
+            letter-spacing: 0.05em;
             color: #4a3070;
             margin-bottom: 2px;
             font-variant-numeric: tabular-nums;
+            word-break: break-all;
+            overflow-wrap: break-word;
         }
 
         .room-subtitle {
@@ -1052,7 +1055,7 @@
 
         .video-click-hint {
             position: absolute;
-            top: 50%;
+            top: 82%;
             left: 50%;
             transform: translate(-50%, -50%);
             background: rgba(0, 0, 0, 0.75);
@@ -1069,6 +1072,11 @@
         }
 
         .video-participant.clickable:hover .video-click-hint {
+            opacity: 1;
+        }
+
+        /* Show hint on all clickable bubbles until a birthday person is chosen */
+        #video-container.no-birthday-selected .video-participant.clickable .video-click-hint {
             opacity: 1;
         }
 
@@ -1305,7 +1313,7 @@
                 top: 10px;
                 left: 10px;
                 padding: 8px 10px;
-                max-width: min(200px, 46vw);
+                max-width: min(260px, 55vw);
             }
 
             .room-code {
@@ -4532,11 +4540,15 @@
                 window.roomData = data.roomData;
                 updateParticipantsList();
                 updateInstructions();
-                
+
                 // Update birthday badges on videos
                 if (window.videoManager) {
                     window.videoManager.updateAllVideoBirthdayBadges();
                 }
+
+                // Remove pick hint from all bubbles once birthday person is chosen
+                const vc = document.getElementById('video-container');
+                if (vc) vc.classList.remove('no-birthday-selected');
             });
 
             // Handle cake type changes (host selected a different cake)
@@ -5619,6 +5631,7 @@
                 this.isMicEnabled = true;
                 this.isCameraEnabled = true;
                 this.videoContainer = document.getElementById('video-container');
+                this.videoContainer.classList.add('no-birthday-selected');
                 this.micBtn = document.getElementById('mic-toggle');
                 this.cameraBtn = document.getElementById('camera-toggle');
 
